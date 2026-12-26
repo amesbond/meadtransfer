@@ -1670,6 +1670,41 @@
   function openStoresModal(focusStoreId = null) {
     dirtyStoreCards.clear();
     const list = $('#storesEditorList');
+    if (!state.stores.length) {
+      const cfg = window.__relayGetConfigStatus ? window.__relayGetConfigStatus() : {};
+      const errText = cfg.lastError || '';
+      list.innerHTML = `
+        <div style="grid-column:1/-1;text-align:center;padding:34px 20px;">
+          <h3 style="font-size:16px;font-weight:700;margin-bottom:6px;">No store locations loaded yet</h3>
+          <p style="font-size:13px;color:var(--ink-muted);max-width:460px;margin:0 auto 14px;">
+            ${errText
+              ? `Could not load stores from Supabase: <strong>${esc(errText)}</strong>`
+              : 'Waiting on your database connection, or the <code>stores</code> table in Supabase is still empty.'}
+          </p>
+          <div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap;">
+            <button type="button" class="btn-primary" id="retryLoadStoresBtn">Retry Connection</button>
+            <button type="button" class="btn-secondary" id="openCloudSyncFromModalBtn">Cloud Sync Settings</button>
+          </div>
+        </div>`;
+      const summary = $('#storesDirtySummary');
+      const saveAllBtn = $('#saveAllStoresBtn');
+      if (summary) { summary.textContent = errText ? 'Connection error' : 'Waiting for stores…'; summary.classList.add('is-dirty'); }
+      if (saveAllBtn) saveAllBtn.disabled = true;
+      $('#retryLoadStoresBtn')?.addEventListener('click', () => {
+        showToast('Reconnecting to Supabase…', 'var(--accent)');
+        connectSSE();
+        setTimeout(() => openStoresModal(focusStoreId), 1200);
+      });
+      $('#openCloudSyncFromModalBtn')?.addEventListener('click', () => {
+        closeStoresModal();
+        const pop = $('#presencePopover');
+        pop?.classList.remove('hidden');
+        if (typeof refreshCloudUI === 'function') refreshCloudUI();
+      });
+      $('#storesModalBackdrop').classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+      return;
+    }
     list.innerHTML = state.stores.map((s) => `
       <div class="store-editor-card" data-edit-store="${esc(s.id)}" data-color="${esc(s.color)}" data-orig-code="${esc(s.code)}" data-orig-name="${esc(s.name)}">
         <div class="store-editor-head">

@@ -14,13 +14,28 @@
   const clone = (v) => JSON.parse(JSON.stringify(v));
   const uid = (p) => `${p}_${Math.random().toString(36).slice(2, 10)}`;
 
+  function normalizeSupabaseUrl(raw) {
+    const cleaned = String(raw || '').trim();
+    if (!cleaned) return '';
+    try {
+      const parsed = new URL(cleaned);
+      // Strip accidentally pasted paths like /rest/v1/ or /auth/v1
+      if (parsed.hostname.endsWith('.supabase.co') || parsed.pathname.includes('/rest/')) {
+        return parsed.origin;
+      }
+      return cleaned.replace(/\/+$/, '');
+    } catch {
+      return cleaned.replace(/\/rest\/v1\/?.*$/i, '').replace(/\/+$/, '');
+    }
+  }
+
   function getEffectiveConfig() {
     const fileCfg = window.RELAY_CONFIG || {};
     let override = {};
     try {
       override = JSON.parse(localStorage.getItem(LS_CFG_KEY) || '{}') || {};
     } catch {}
-    const url = String(override.url || fileCfg.SUPABASE_URL || '').trim().replace(/\/+$/, '');
+    const url = normalizeSupabaseUrl(override.url || fileCfg.SUPABASE_URL || '');
     const key = String(override.key || fileCfg.SUPABASE_ANON_KEY || '').trim();
     return {
       url,
@@ -30,6 +45,8 @@
     };
   }
 
+  window.__relayLastError = null;
+
   window.__relayGetConfigStatus = () => {
     const c = getEffectiveConfig();
     return {
@@ -37,6 +54,7 @@
       url: c.url,
       hasKey: Boolean(c.key),
       hasOverride: c.hasOverride,
+      lastError: window.__relayLastError || null,
       sdkLoaded: Boolean(window.supabase && typeof window.supabase.createClient === 'function')
     };
   };
@@ -44,7 +62,7 @@
   window.__relaySaveSupabaseConfig = (url, key) => {
     try {
       localStorage.setItem(LS_CFG_KEY, JSON.stringify({
-        url: String(url || '').trim().replace(/\/+$/, ''),
+        url: normalizeSupabaseUrl(url),
         key: String(key || '').trim()
       }));
     } catch {}
@@ -374,6 +392,7 @@
       async boot(clientId) {
         try {
           await fetchSnapshot();
+          window.__relayLastError = null;
           this._dispatch('open', {});
           this._dispatch('init', {
             clientId,
@@ -385,6 +404,7 @@
           this.subscribeRealtime();
         } catch (err) {
           console.error('Supabase init failed:', err);
+          window.__relayLastError = err?.message || String(err);
           if (this.onerror) this.onerror(err);
         }
       }
