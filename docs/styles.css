@@ -592,6 +592,36 @@ button {
 [data-theme="dark"] .icon-moon { display: none; }
 
 /* =====================================================================
+   Connection Error Banner
+   ===================================================================== */
+.connection-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 12px 16px;
+  margin-bottom: 16px;
+  border-radius: 12px;
+  background: var(--rust-soft);
+  border: 1px solid var(--rust-border);
+  color: var(--ink);
+  font-size: 13px;
+  flex-wrap: wrap;
+}
+
+.connection-banner-text strong {
+  color: var(--rust);
+  margin-right: 4px;
+}
+
+.connection-banner-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+/* =====================================================================
    Main Layout & Page Head
    ===================================================================== */
 .main-container {

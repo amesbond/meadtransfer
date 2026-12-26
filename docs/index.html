@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="description" content="Relay is a real-time multi-user product location tracker across 6 retail stores, with origin, current, and target tracking, dates, and collaborative notes." />
   <title>Relay — 6-Store Product Transfer Tracker</title>
-  <link rel="stylesheet" href="./styles.css" />
+  <link rel="stylesheet" href="./styles.css?v=20261226c" />
 </head>
 <body>
   <div class="app-shell">
@@ -80,6 +80,17 @@
 
     <!-- Main Container -->
     <main class="main-container">
+      <div class="connection-banner hidden" id="connectionErrorBanner" role="alert">
+        <div class="connection-banner-text">
+          <strong>Database connection issue:</strong>
+          <span id="connectionErrorMsg">Unable to load stores from Supabase.</span>
+        </div>
+        <div class="connection-banner-actions">
+          <button type="button" class="btn-primary btn-sm" id="bannerRetryBtn">Retry</button>
+          <button type="button" class="btn-secondary btn-sm" id="bannerCloudBtn">Cloud Sync</button>
+        </div>
+      </div>
+
       <!-- Page Intro Header -->
       <section class="page-head">
         <div class="page-head-title">
@@ -477,9 +488,9 @@
   <!-- Live Toast Notification Region -->
   <div class="toast-container" id="toastContainer" aria-live="polite" aria-atomic="true"></div>
 
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-  <script src="./config.js"></script>
-  <script src="./supabase-adapter.js"></script>
-  <script src="./app.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+  <script src="./config.js?v=20261226c"></script>
+  <script src="./supabase-adapter.js?v=20261226c"></script>
+  <script src="./app.js?v=20261226c"></script>
 </body>
 </html>

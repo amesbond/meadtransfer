@@ -294,20 +294,27 @@
       if (reconnectTimer) clearTimeout(reconnectTimer);
       reconnectTimer = setTimeout(() => {
         if (!state.connected) connectSSE();
-      }, 3000);
+      }, 8000);
     };
   }
 
   function updateSyncBadge() {
     const el = $('#syncIndicator');
     const lbl = $('#syncLabel');
+    const banner = $('#connectionErrorBanner');
+    const bannerMsg = $('#connectionErrorMsg');
+    const st = window.__relayGetConfigStatus ? window.__relayGetConfigStatus() : { mode: 'local', lastError: null };
     if (state.connected) {
       el.classList.remove('reconnecting');
-      const mode = window.__relayGetConfigStatus ? window.__relayGetConfigStatus().mode : 'local';
-      lbl.textContent = mode === 'supabase' ? 'Live' : 'Demo';
+      lbl.textContent = st.mode === 'supabase' ? 'Live' : 'Demo';
+      if (banner) banner.classList.add('hidden');
     } else {
       el.classList.add('reconnecting');
-      lbl.textContent = 'Syncing…';
+      lbl.textContent = st.lastError ? 'Offline' : 'Syncing…';
+      if (banner && st.lastError) {
+        if (bannerMsg) bannerMsg.textContent = st.lastError;
+        banner.classList.remove('hidden');
+      }
     }
   }
 
@@ -2115,6 +2122,15 @@
       window.__relayResetDemo && window.__relayResetDemo();
       showToast('Demo data reset', 'var(--accent)');
     }
+  });
+  document.getElementById('bannerRetryBtn')?.addEventListener('click', () => {
+    showToast('Reconnecting to Supabase…', 'var(--accent)');
+    connectSSE();
+  });
+  document.getElementById('bannerCloudBtn')?.addEventListener('click', () => {
+    const pop = document.getElementById('presencePopover');
+    pop?.classList.remove('hidden');
+    refreshCloudUI();
   });
   const _origPresenceClick = document.getElementById('presenceTrigger');
   _origPresenceClick?.addEventListener('click', refreshCloudUI);
