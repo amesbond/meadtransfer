@@ -59,22 +59,25 @@ create table if not exists public.notes (
 create index if not exists idx_notes_product_created on public.notes (product_id, created_at asc);
 create index if not exists idx_products_updated on public.products (updated_at desc);
 
--- 4. Row Level Security (RLS)
--- NOTE: Policies below allow immediate team access using your Supabase anon key.
+-- 4. Table Permissions & Row Level Security (RLS)
+-- NOTE: Newer Supabase projects require explicit GRANTs for anon/authenticated.
 -- For tighter security in production, enable Supabase Auth and replace `true`
--- with `auth.role() = 'authenticated'`.
+-- with `auth.role() = 'authenticated'` (and revoke anon grants).
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on table public.stores, public.products, public.notes to anon, authenticated;
+
 alter table public.stores enable row level security;
 alter table public.products enable row level security;
 alter table public.notes enable row level security;
 
 drop policy if exists "relay_stores_all" on public.stores;
-create policy "relay_stores_all" on public.stores for all using (true) with check (true);
+create policy "relay_stores_all" on public.stores for all to anon, authenticated using (true) with check (true);
 
 drop policy if exists "relay_products_all" on public.products;
-create policy "relay_products_all" on public.products for all using (true) with check (true);
+create policy "relay_products_all" on public.products for all to anon, authenticated using (true) with check (true);
 
 drop policy if exists "relay_notes_all" on public.notes;
-create policy "relay_notes_all" on public.notes for all using (true) with check (true);
+create policy "relay_notes_all" on public.notes for all to anon, authenticated using (true) with check (true);
 
 -- 5. Enable Realtime updates for all 3 tables
 do $$
