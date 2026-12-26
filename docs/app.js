@@ -903,7 +903,10 @@
             <h3 class="inspector-title">${esc(store.name)}</h3>
             <p class="inspector-sub">${esc(store.district)} · Mgr: ${esc(store.manager)}</p>
           </div>
-          <button class="icon-btn-subtle" id="resetMapInspector" title="Back to network overview">✕</button>
+          <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+            <button class="btn-ghost btn-sm" id="editSelectedStoreBtn" title="Edit ${esc(store.name)}">Edit</button>
+            <button class="icon-btn-subtle" id="resetMapInspector" title="Back to network overview">✕</button>
+          </div>
         </div>
         <div class="inspector-stats">
           <div class="inspector-stat-box"><strong>${here.length}</strong><span>On Hand</span></div>
@@ -916,13 +919,14 @@
             <div class="inspector-item" data-open-id="${esc(p.id)}">
               <div class="inspector-item-title">${esc(p.name)}</div>
               <div class="inspector-item-meta">
-                <span class="mono">${esc(p.originalLocation)} → ${esc(p.targetLocation)}</span>
+                <span class="mono">${esc(getStore(p.originalLocation).code)} → ${esc(getStore(p.targetLocation).code)}</span>
                 ${statusPillHTML(p.status)}
               </div>
             </div>`).join('') : '<p style="font-size:12.5px;color:var(--ink-faint)">No items currently checked into this store.</p>'}
         </div>
         <button class="btn-primary btn-full" id="dispatchFromStoreBtn">Log Transfer from ${esc(store.code)}</button>`;
 
+      $('#editSelectedStoreBtn')?.addEventListener('click', () => openStoresModal(store.id));
       $('#resetMapInspector')?.addEventListener('click', () => {
         state.mapSelection = { type: 'network', id: null };
         renderRouteMap();
@@ -938,7 +942,7 @@
         <div class="inspector-head">
           <div>
             <span class="mono" style="font-size:11.5px;font-weight:700;color:var(--accent-text)">ACTIVE CORRIDOR</span>
-            <h3 class="inspector-title">${esc(from)} → ${esc(to)}</h3>
+            <h3 class="inspector-title">${esc(getStore(from).code)} → ${esc(getStore(to).code)}</h3>
             <p class="inspector-sub">${esc(getStore(from).shortName)} to ${esc(getStore(to).shortName)}</p>
           </div>
           <button class="icon-btn-subtle" id="resetMapInspector" title="Back to network overview">✕</button>
@@ -982,7 +986,7 @@
             <div class="inspector-item" data-open-id="${esc(p.id)}">
               <div class="inspector-item-title">${esc(p.name)}</div>
               <div class="inspector-item-meta">
-                <span class="mono">${esc(p.originalLocation)} · <strong>${esc(p.currentLocation)}</strong> → ${esc(p.targetLocation)}</span>
+                <span class="mono">${esc(getStore(p.originalLocation).code)} · <strong>${esc(getStore(p.currentLocation).code)}</strong> → ${esc(getStore(p.targetLocation).code)}</span>
                 ${statusPillHTML(p.status)}
               </div>
             </div>`).join('')}
@@ -1008,7 +1012,12 @@
         <div class="store-card ${isActive ? 'active' : ''}" data-dir-store="${esc(s.id)}">
           <div class="store-card-top">
             <span class="store-badge"><i class="store-badge-dot" style="background:${esc(s.color)}"></i>${esc(s.code)}</span>
-            <span style="font-size:11px;font-weight:600;color:var(--ink-muted)">${onHand} ${onHand === 1 ? 'item' : 'items'}</span>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <span style="font-size:11px;font-weight:600;color:var(--ink-muted)">${onHand} ${onHand === 1 ? 'item' : 'items'}</span>
+              <button type="button" class="store-inline-edit-btn" data-edit-trigger="${esc(s.id)}" title="Edit ${esc(s.name)}" aria-label="Edit ${esc(s.name)}">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+              </button>
+            </div>
           </div>
           <div>
             <h3>${esc(s.name)}</h3>
@@ -1025,10 +1034,18 @@
     }).join('');
 
     $$('[data-dir-store]', grid).forEach((card) => {
-      card.addEventListener('click', () => {
+      card.addEventListener('click', (e) => {
+        if (e.target.closest('[data-edit-trigger]')) return;
         state.mapSelection = { type: 'store', id: card.dataset.dirStore };
         renderRouteMap();
         renderStoreDirectory();
+      });
+    });
+
+    $$('[data-edit-trigger]', grid).forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        openStoresModal(btn.dataset.editTrigger);
       });
     });
   }
@@ -1050,7 +1067,12 @@
                 <span class="store-badge-dot" style="background:${esc(s.color)}"></span>
                 <span>${esc(s.shortName)}</span>
               </div>
-              <span class="board-count">${colItems.length}</span>
+              <div style="display:flex;align-items:center;gap:4px;">
+                <button type="button" class="store-inline-edit-btn" data-board-edit="${esc(s.id)}" title="Edit ${esc(s.name)}" aria-label="Edit ${esc(s.name)}">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                </button>
+                <span class="board-count">${colItems.length}</span>
+              </div>
             </div>
             <div class="board-col-sub">${esc(s.code)} · ${esc(s.manager)}</div>
           </div>
@@ -1063,9 +1085,9 @@
                     <span class="board-card-title">${esc(p.name)}</span>
                   </div>
                   <div class="board-card-route">
-                    <span>${esc(p.originalLocation)}</span>
+                    <span>${esc(getStore(p.originalLocation).code)}</span>
                     <span>→</span>
-                    <strong>${esc(p.targetLocation)}</strong>
+                    <strong>${esc(getStore(p.targetLocation).code)}</strong>
                     <span style="margin-left:auto">${esc(p.quantity)} ${esc(p.unit)}</span>
                   </div>
                   <div>${statusPillHTML(p.status)}</div>
@@ -1080,6 +1102,13 @@
           </div>
         </div>`;
     }).join('');
+
+    $$('[data-board-edit]', grid).forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        openStoresModal(btn.dataset.boardEdit);
+      });
+    });
 
     // Drag & Drop handlers
     $$('.board-card', grid).forEach((card) => {
@@ -1547,65 +1576,237 @@
     const c = $('#fCurrent')?.value;
     const t = $('#fTarget')?.value;
     if (o && c && t) {
-      $('#modalRoutePreview').textContent = `${o} → ${c} → ${t}`;
+      $('#modalRoutePreview').textContent = `${getStore(o).code} → ${getStore(c).code} → ${getStore(t).code}`;
     }
   }
 
   // ------------------------------------------------------------------
   // Manage 6 Stores Modal
   // ------------------------------------------------------------------
-  function openStoresModal() {
+  const STORE_COLORS = ['#1B4D7A', '#2F6F5E', '#8C5A2B', '#9A3D4B', '#3D5A80', '#5B6270', '#0F766E', '#B45309'];
+  let dirtyStoreCards = new Set();
+
+  function refreshStoresDirtyFooter() {
+    const summary = $('#storesDirtySummary');
+    const saveAllBtn = $('#saveAllStoresBtn');
+    const count = dirtyStoreCards.size;
+    if (summary) {
+      if (count > 0) {
+        summary.textContent = `${count} ${count === 1 ? 'store has' : 'stores have'} unsaved changes`;
+        summary.classList.add('is-dirty');
+      } else {
+        summary.textContent = 'All changes saved & synced';
+        summary.classList.remove('is-dirty');
+      }
+    }
+    if (saveAllBtn) {
+      saveAllBtn.disabled = count === 0;
+      saveAllBtn.textContent = count > 1 ? `Save All (${count})` : 'Save All Changes';
+    }
+  }
+
+  function readStoreCardPayload(card) {
+    const codeRaw = card.querySelector('[data-field="code"]').value.trim().toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 6);
+    const nameRaw = card.querySelector('[data-field="name"]').value.trim();
+    const shortRaw = card.querySelector('[data-field="shortName"]').value.trim();
+    const districtRaw = card.querySelector('[data-field="district"]').value.trim();
+    const managerRaw = card.querySelector('[data-field="manager"]').value.trim();
+    const capVal = Number(card.querySelector('[data-field="capacity"]').value);
+    const color = card.dataset.color || '#1B4D7A';
+    return {
+      code: codeRaw || card.dataset.origCode || card.dataset.editStore,
+      name: nameRaw || card.dataset.origName || 'Store',
+      shortName: shortRaw || (nameRaw ? nameRaw.split(' ')[0].slice(0, 20) : 'Store'),
+      district: districtRaw,
+      manager: managerRaw,
+      capacity: Number.isFinite(capVal) ? Math.max(5, Math.min(500, Math.round(capVal))) : 40,
+      color
+    };
+  }
+
+  async function saveStoreCard(card, { silent = false } = {}) {
+    const storeId = card.dataset.editStore;
+    const statusEl = card.querySelector('.store-save-state');
+    const saveBtn = card.querySelector('[data-save-store]');
+    const payload = readStoreCardPayload(card);
+
+    if (statusEl) {
+      statusEl.textContent = 'Saving…';
+      statusEl.className = 'store-save-state is-saving';
+    }
+    if (saveBtn) saveBtn.disabled = true;
+
+    try {
+      await api(`/api/stores/${storeId}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ ...payload, clientId: state.clientId })
+      });
+      card.dataset.origCode = payload.code;
+      card.dataset.origName = payload.name;
+      card.querySelector('[data-field="code"]').value = payload.code;
+      card.querySelector('[data-field="shortName"]').value = payload.shortName;
+      card.querySelector('.store-card-code-preview').textContent = payload.code;
+      card.querySelector('.store-badge-dot').style.background = payload.color;
+      card.classList.remove('is-dirty');
+      dirtyStoreCards.delete(storeId);
+      if (statusEl) {
+        statusEl.textContent = '✓ Saved';
+        statusEl.className = 'store-save-state is-saved';
+      }
+      refreshStoresDirtyFooter();
+      if (!silent) showToast(`Saved ${payload.name}`, payload.color);
+      return true;
+    } catch (err) {
+      if (statusEl) {
+        statusEl.textContent = 'Save failed';
+        statusEl.className = 'store-save-state is-error';
+      }
+      if (saveBtn) saveBtn.disabled = false;
+      showToast(err.message, 'var(--rust)');
+      return false;
+    }
+  }
+
+  function openStoresModal(focusStoreId = null) {
+    dirtyStoreCards.clear();
     const list = $('#storesEditorList');
     list.innerHTML = state.stores.map((s) => `
-      <div class="store-editor-card" data-edit-store="${esc(s.id)}">
+      <div class="store-editor-card" data-edit-store="${esc(s.id)}" data-color="${esc(s.color)}" data-orig-code="${esc(s.code)}" data-orig-name="${esc(s.name)}">
         <div class="store-editor-head">
-          <span class="store-badge"><i class="store-badge-dot" style="background:${esc(s.color)}"></i>${esc(s.code)}</span>
-          <span style="font-size:11px;color:var(--ink-faint)">Store Slot</span>
+          <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+            <span class="store-badge"><i class="store-badge-dot" style="background:${esc(s.color)}"></i><span class="store-card-code-preview">${esc(s.code)}</span></span>
+            <span class="store-save-state is-saved">Saved</span>
+          </div>
+          <button type="button" class="btn-secondary btn-sm store-card-save-btn" data-save-store="${esc(s.id)}" disabled>Save</button>
         </div>
-        <div class="field">
-          <label>Store Name</label>
-          <input type="text" data-field="name" value="${esc(s.name)}" maxlength="48" />
-        </div>
-        <div class="field">
-          <label>District / Address</label>
-          <input type="text" data-field="district" value="${esc(s.district)}" maxlength="60" />
-        </div>
+
         <div class="form-grid-2">
           <div class="field">
-            <label>Manager</label>
-            <input type="text" data-field="manager" value="${esc(s.manager)}" maxlength="48" />
+            <label>Store Name</label>
+            <input type="text" data-field="name" value="${esc(s.name)}" maxlength="48" placeholder="Downtown Flagship" />
           </div>
           <div class="field">
-            <label>Capacity (units)</label>
+            <label>Short Label <span class="label-hint">(tabs &amp; map)</span></label>
+            <input type="text" data-field="shortName" value="${esc(s.shortName)}" maxlength="20" placeholder="Downtown" />
+          </div>
+        </div>
+
+        <div class="form-grid-3-compact">
+          <div class="field">
+            <label>Code</label>
+            <input type="text" class="mono store-code-input" data-field="code" value="${esc(s.code)}" maxlength="6" placeholder="DTN" />
+          </div>
+          <div class="field">
+            <label>District / Address</label>
+            <input type="text" data-field="district" value="${esc(s.district)}" maxlength="60" placeholder="Market St · SF" />
+          </div>
+          <div class="field">
+            <label>Capacity</label>
             <input type="number" data-field="capacity" value="${esc(s.capacity)}" min="5" max="500" />
+          </div>
+        </div>
+
+        <div class="form-grid-2 store-editor-bottom-row">
+          <div class="field">
+            <label>Manager</label>
+            <input type="text" data-field="manager" value="${esc(s.manager)}" maxlength="48" placeholder="Store manager" />
+          </div>
+          <div class="field">
+            <label>Color Accent</label>
+            <div class="store-color-swatches">
+              ${STORE_COLORS.map((c) => `
+                <button type="button" class="swatch-btn swatch-btn-sm ${c.toLowerCase() === String(s.color || '').toLowerCase() ? 'selected' : ''}"
+                        data-store-color="${esc(c)}" style="background:${esc(c)}" aria-label="Color ${esc(c)}"></button>`).join('')}
+            </div>
           </div>
         </div>
       </div>`).join('');
 
     $$('.store-editor-card', list).forEach((card) => {
       const storeId = card.dataset.editStore;
+      const statusEl = card.querySelector('.store-save-state');
+      const saveBtn = card.querySelector('[data-save-store]');
+
+      const markDirty = () => {
+        dirtyStoreCards.add(storeId);
+        card.classList.add('is-dirty');
+        if (statusEl) {
+          statusEl.textContent = 'Unsaved';
+          statusEl.className = 'store-save-state is-dirty';
+        }
+        if (saveBtn) saveBtn.disabled = false;
+        refreshStoresDirtyFooter();
+      };
+
       $$('input', card).forEach((input) => {
-        input.addEventListener('change', async () => {
-          const field = input.dataset.field;
-          const val = field === 'capacity' ? Number(input.value) : input.value.trim();
-          try {
-            await api(`/api/stores/${storeId}`, {
-              method: 'PATCH',
-              body: JSON.stringify({ [field]: val, clientId: state.clientId })
-            });
-            showToast(`Updated store ${storeId}`, 'var(--emerald)');
-          } catch (err) {
-            showToast(err.message, 'var(--rust)');
+        input.addEventListener('input', () => {
+          if (input.dataset.field === 'code') {
+            const up = input.value.toUpperCase().replace(/[^A-Z0-9-]/g, '');
+            if (input.value !== up) input.value = up;
+            card.querySelector('.store-card-code-preview').textContent = up || card.dataset.origCode;
+          }
+          markDirty();
+        });
+        input.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            if (dirtyStoreCards.has(storeId)) saveStoreCard(card);
           }
         });
       });
+
+      $$('[data-store-color]', card).forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const nextColor = btn.dataset.storeColor;
+          card.dataset.color = nextColor;
+          card.querySelector('.store-badge-dot').style.background = nextColor;
+          $$('[data-store-color]', card).forEach((b) => b.classList.toggle('selected', b === btn));
+          markDirty();
+        });
+      });
+
+      saveBtn.addEventListener('click', () => saveStoreCard(card));
     });
 
+    const saveAllBtn = $('#saveAllStoresBtn');
+    if (saveAllBtn) {
+      saveAllBtn.onclick = async () => {
+        const targets = $$('.store-editor-card', list).filter((c) => dirtyStoreCards.has(c.dataset.editStore));
+        if (!targets.length) return;
+        saveAllBtn.disabled = true;
+        saveAllBtn.textContent = 'Saving…';
+        const results = await Promise.all(targets.map((c) => saveStoreCard(c, { silent: true })));
+        const okCount = results.filter(Boolean).length;
+        if (okCount > 0) {
+          showToast(`Saved ${okCount} ${okCount === 1 ? 'store' : 'stores'} & synced live`, 'var(--emerald)');
+        }
+        if (dirtyStoreCards.size === 0) closeStoresModal();
+        else refreshStoresDirtyFooter();
+      };
+    }
+
+    refreshStoresDirtyFooter();
     $('#storesModalBackdrop').classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
+
+    if (typeof focusStoreId === 'string' && focusStoreId) {
+      const targetCard = list.querySelector(`[data-edit-store="${CSS.escape(focusStoreId)}"]`);
+      if (targetCard) {
+        setTimeout(() => {
+          targetCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          targetCard.classList.add('is-highlighted');
+          targetCard.querySelector('[data-field="name"]')?.focus();
+          setTimeout(() => targetCard.classList.remove('is-highlighted'), 2200);
+        }, 60);
+      }
+    }
   }
 
   function closeStoresModal() {
     $('#storesModalBackdrop').classList.add('hidden');
+    if (!state.selectedProductId && $('#transferModalBackdrop').classList.contains('hidden')) {
+      document.body.style.overflow = '';
+    }
   }
 
   // ------------------------------------------------------------------
@@ -1761,7 +1962,7 @@
     $('#drawerBackdrop').addEventListener('click', closeDrawer);
 
     // Stores config modal
-    $('#storesConfigBtn').addEventListener('click', openStoresModal);
+    $('#storesConfigBtn').addEventListener('click', () => openStoresModal());
     $('#closeStoresModal').addEventListener('click', closeStoresModal);
     $('#doneStoresModal').addEventListener('click', closeStoresModal);
     $('#storesModalBackdrop').addEventListener('click', (e) => {

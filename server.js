@@ -1169,15 +1169,25 @@ const server = http.createServer(async (req, res) => {
       const store = db.stores.find((s) => s.id === storeId);
       if (!store) return sendJSON(res, 404, { error: 'Store not found.' });
       const body = await readBody(req);
+      if (typeof body.code === 'string' && body.code.trim()) {
+        store.code = body.code.trim().toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 6) || store.code;
+      }
       if (typeof body.name === 'string' && body.name.trim()) {
         store.name = sanitizeText(body.name, 48);
-        store.shortName = sanitizeText(body.shortName || body.name.split(' ')[0], 20);
+      }
+      if (typeof body.shortName === 'string' && body.shortName.trim()) {
+        store.shortName = sanitizeText(body.shortName, 20);
+      } else if (typeof body.name === 'string' && body.name.trim() && !store.shortName) {
+        store.shortName = sanitizeText(body.name.split(' ')[0], 20);
       }
       if (typeof body.district === 'string') {
         store.district = sanitizeText(body.district, 60);
       }
       if (typeof body.manager === 'string') {
         store.manager = sanitizeText(body.manager, 48);
+      }
+      if (typeof body.color === 'string' && /^#[0-9a-fA-F]{6}$/.test(body.color.trim())) {
+        store.color = body.color.trim();
       }
       if (typeof body.capacity === 'number' && Number.isFinite(body.capacity)) {
         store.capacity = Math.max(5, Math.min(500, Math.round(body.capacity)));

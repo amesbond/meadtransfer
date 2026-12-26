@@ -2444,28 +2444,230 @@ button {
   border-top: 1px solid var(--border-subtle);
 }
 
+/* Top-bar Stores button */
+.stores-nav-btn {
+  height: 36px;
+  padding: 0 12px;
+}
+
+@media (max-width: 680px) {
+  .stores-nav-btn {
+    width: 36px;
+    padding: 0;
+  }
+  .stores-nav-label {
+    display: none;
+  }
+}
+
+.modal-xl {
+  width: min(980px, 100%);
+}
+
+.btn-primary:disabled {
+  opacity: 0.45;
+  cursor: default;
+  transform: none;
+  box-shadow: none;
+}
+
+.modal-footer-split {
+  justify-content: space-between;
+  padding: 14px 24px 18px;
+  border-top: 1px solid var(--border);
+  background: var(--surface-muted);
+  position: sticky;
+  bottom: 0;
+}
+
+.modal-footer-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.stores-dirty-summary {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--emerald);
+}
+
+.stores-dirty-summary.is-dirty {
+  color: var(--amber);
+}
+
+/* Inline store edit trigger buttons (Map cards & Board headers) */
+.store-inline-edit-btn {
+  width: 24px;
+  height: 24px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ink-faint);
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  transition: background var(--t-fast), color var(--t-fast), border-color var(--t-fast);
+  flex-shrink: 0;
+}
+
+.store-inline-edit-btn:hover {
+  background: var(--surface);
+  color: var(--accent-text);
+  border-color: var(--border);
+}
+
 /* Stores Editor List */
 .stores-editor-list {
-  padding: 16px 24px;
+  padding: 18px 24px;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
+  gap: 14px;
 }
 
 .store-editor-card {
   background: var(--surface-muted);
   border: 1px solid var(--border);
-  border-radius: 11px;
-  padding: 13px;
+  border-radius: 12px;
+  padding: 14px;
   display: flex;
   flex-direction: column;
-  gap: 9px;
+  gap: 10px;
+  transition: border-color var(--t-fast), box-shadow var(--t-fast), background var(--t-fast);
+}
+
+.store-editor-card.is-dirty {
+  background: var(--surface);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-soft);
+}
+
+.store-editor-card.is-highlighted {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 4px var(--accent-soft);
 }
 
 .store-editor-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.store-save-state {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 99px;
+}
+
+.store-save-state.is-saved {
+  color: var(--emerald);
+  background: var(--emerald-soft);
+}
+
+.store-save-state.is-dirty {
+  color: var(--amber);
+  background: var(--amber-soft);
+}
+
+.store-save-state.is-saving {
+  color: var(--accent-text);
+  background: var(--accent-soft);
+}
+
+.store-save-state.is-error {
+  color: var(--rust);
+  background: var(--rust-soft);
+}
+
+.store-card-save-btn {
+  height: 28px;
+  padding: 0 11px;
+  font-size: 12px;
+}
+
+.store-card-save-btn:not(:disabled) {
+  background: var(--accent);
+  color: #ffffff;
+  border-color: var(--accent);
+}
+
+[data-theme="dark"] .store-card-save-btn:not(:disabled) {
+  color: #0d1520;
+}
+
+.store-card-save-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.store-editor-card .field input {
+  padding: 7px 10px;
+  font-size: 12.5px;
+}
+
+.label-hint {
+  font-weight: 400;
+  color: var(--ink-faint);
+}
+
+.form-grid-3-compact {
+  display: grid;
+  grid-template-columns: 78px minmax(0, 1fr) 82px;
+  gap: 8px;
+}
+
+.store-code-input {
+  text-transform: uppercase;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.store-editor-bottom-row {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+}
+
+.store-color-swatches {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  height: 33px;
+  flex-wrap: nowrap;
+}
+
+.swatch-btn-sm {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+}
+
+@media (max-width: 680px) {
+  .store-editor-bottom-row {
+    grid-template-columns: 1fr;
+  }
+  .form-grid-3-compact {
+    grid-template-columns: 1fr 1fr;
+  }
+  .form-grid-3-compact .field:nth-child(2) {
+    grid-column: span 2;
+    order: 3;
+  }
+  .modal-footer-split {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    padding: 12px 16px 16px;
+  }
+  .modal-footer-actions {
+    justify-content: flex-end;
+  }
+  .stores-editor-list {
+    padding: 14px 16px;
+  }
 }
 
 /* =====================================================================

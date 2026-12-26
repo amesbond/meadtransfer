@@ -724,14 +724,27 @@
         const sm = path.match(/^\/api\/stores\/([^/]+)$/);
         if (method === 'PATCH' && sm) {
           const sid = sm[1];
+          const existingStore = latestCache.stores.find((x) => x.id === sid);
           const updates = { updated_at: now };
-          if (body.name) {
-            updates.name = String(body.name).trim();
-            updates.short_name = updates.name.split(' ')[0];
+          if (typeof body.code === 'string' && body.code.trim()) {
+            updates.code = body.code.trim().toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 6) || sid;
           }
-          if (typeof body.district === 'string') updates.district = body.district.trim();
-          if (typeof body.manager === 'string') updates.manager = body.manager.trim();
-          if (typeof body.capacity === 'number') updates.capacity = Math.max(5, Math.min(500, Math.round(body.capacity)));
+          if (typeof body.name === 'string' && body.name.trim()) {
+            updates.name = body.name.trim().slice(0, 48);
+          }
+          if (typeof body.shortName === 'string' && body.shortName.trim()) {
+            updates.short_name = body.shortName.trim().slice(0, 20);
+          } else if (typeof body.name === 'string' && body.name.trim() && !existingStore?.shortName) {
+            updates.short_name = body.name.trim().split(' ')[0].slice(0, 20);
+          }
+          if (typeof body.district === 'string') updates.district = body.district.trim().slice(0, 60);
+          if (typeof body.manager === 'string') updates.manager = body.manager.trim().slice(0, 48);
+          if (typeof body.color === 'string' && /^#[0-9a-fA-F]{6}$/.test(body.color.trim())) {
+            updates.color = body.color.trim();
+          }
+          if (typeof body.capacity === 'number' && Number.isFinite(body.capacity)) {
+            updates.capacity = Math.max(5, Math.min(500, Math.round(body.capacity)));
+          }
           const { error } = await sb.from('stores').update(updates).eq('id', sid);
           if (error) return mockResponse(500, { error: error.message });
           const { data } = await sb.from('stores').select('*').order('sort_order', { ascending: true });
@@ -966,10 +979,19 @@
     if (method === 'PATCH' && sm) {
       const s = db.stores.find((x) => x.id === sm[1]);
       if (!s) return mockResponse(404, { error: 'Store not found.' });
-      if (body.name) { s.name = String(body.name).trim(); s.shortName = s.name.split(' ')[0]; }
-      if (typeof body.district === 'string') s.district = body.district.trim();
-      if (typeof body.manager === 'string') s.manager = body.manager.trim();
-      if (typeof body.capacity === 'number') s.capacity = Math.max(5, Math.min(500, Math.round(body.capacity)));
+      if (typeof body.code === 'string' && body.code.trim()) {
+        s.code = body.code.trim().toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 6) || s.code;
+      }
+      if (typeof body.name === 'string' && body.name.trim()) s.name = body.name.trim().slice(0, 48);
+      if (typeof body.shortName === 'string' && body.shortName.trim()) {
+        s.shortName = body.shortName.trim().slice(0, 20);
+      } else if (typeof body.name === 'string' && body.name.trim() && !s.shortName) {
+        s.shortName = body.name.trim().split(' ')[0].slice(0, 20);
+      }
+      if (typeof body.district === 'string') s.district = body.district.trim().slice(0, 60);
+      if (typeof body.manager === 'string') s.manager = body.manager.trim().slice(0, 48);
+      if (typeof body.color === 'string' && /^#[0-9a-fA-F]{6}$/.test(body.color.trim())) s.color = body.color.trim();
+      if (typeof body.capacity === 'number' && Number.isFinite(body.capacity)) s.capacity = Math.max(5, Math.min(500, Math.round(body.capacity)));
       db.version += 1; saveLocalDB();
       broadcastAll('stores_updated', { version: db.version, stores: db.stores, clientId: body.clientId });
       return mockResponse(200, { version: db.version, store: s, stores: db.stores });
