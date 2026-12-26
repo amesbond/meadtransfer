@@ -11,6 +11,6 @@
 // =====================================================================
 
 window.RELAY_CONFIG = {
-  SUPABASE_URL: '',
-  SUPABASE_ANON_KEY: ''
+  SUPABASE_URL: 'https://fzyuxnsajemgapfeitsn.supabase.co/rest/v1/',
+  SUPABASE_ANON_KEY: 'sb_publishable_9iRD9MYgDTWQvwpXuwS89A_ahQjFeL5'
 };
