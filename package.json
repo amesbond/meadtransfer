@@ -1,0 +1,13 @@
+{
+  "name": "relay-store-tracker",
+  "version": "1.0.0",
+  "description": "Real-time multi-user product location tracker across 6 stores",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

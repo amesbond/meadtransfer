@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="description" content="Relay is a real-time multi-user product location tracker across 6 retail stores, with origin, current, and target tracking, dates, and collaborative notes." />
+  <title>Relay — 6-Store Product Transfer Tracker</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Navigation -->
+    <header class="topbar" id="topbar">
+      <div class="topbar-inner">
+        <div class="topbar-left">
+          <a href="#" class="brand" id="brandHome" aria-label="Relay Home">
+            <span class="brand-mark" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                <path d="M5 16.5C7.5 16.5 8.5 7.5 12 7.5C15.5 7.5 16.5 16.5 19 16.5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+                <circle cx="5" cy="16.5" r="2.4" fill="var(--surface)" stroke="currentColor" stroke-width="1.8"/>
+                <circle cx="12" cy="7.5" r="2.4" fill="var(--accent)" stroke="var(--accent)" stroke-width="1"/>
+                <circle cx="19" cy="16.5" r="2.4" fill="var(--surface)" stroke="var(--emerald)" stroke-width="1.9"/>
+              </svg>
+            </span>
+            <span class="brand-text">
+              <span class="brand-name">Relay</span>
+              <span class="brand-sub">6-Store Ledger</span>
+            </span>
+          </a>
+
+          <nav class="view-switcher" role="tablist" aria-label="Workspace views">
+            <button class="view-tab active" role="tab" aria-selected="true" data-view="transfers" id="tabTransfers">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg>
+              <span>Transfers</span>
+            </button>
+            <button class="view-tab" role="tab" aria-selected="false" data-view="map" id="tabMap">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="7" r="2.5"/><circle cx="12" cy="18" r="2.5"/><path d="M8.5 6.3L15.5 6.8"/><path d="M7.3 8.2L10.7 15.8"/><path d="M16.7 9.2L13.3 15.8"/></svg>
+              <span>Route Map</span>
+            </button>
+            <button class="view-tab" role="tab" aria-selected="false" data-view="board" id="tabBoard">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="5" height="16" rx="1.5"/><rect x="9.5" y="4" width="5" height="11" rx="1.5"/><rect x="16" y="4" width="5" height="14" rx="1.5"/></svg>
+              <span>Store Board</span>
+            </button>
+          </nav>
+        </div>
+
+        <div class="topbar-right">
+          <button class="presence-trigger" id="presenceTrigger" title="Live collaborators & your profile" aria-label="Active collaborators and profile">
+            <span class="sync-indicator" id="syncIndicator">
+              <span class="sync-dot"></span>
+              <span class="sync-label" id="syncLabel">Live</span>
+            </span>
+            <span class="avatar-stack" id="presenceAvatars"></span>
+          </button>
+
+          <button class="icon-btn" id="storesConfigBtn" title="Manage 6 stores" aria-label="Manage 6 stores">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l1.6-4.5A1 1 0 0 1 5.5 4h13a1 1 0 0 1 .9.5L21 9"/><path d="M3 9v1a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0V9"/><path d="M5 12v8a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-8"/></svg>
+          </button>
+
+          <button class="icon-btn" id="themeToggle" title="Toggle light or dark theme" aria-label="Toggle theme">
+            <svg class="icon-sun" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41"/></svg>
+            <svg class="icon-moon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z"/></svg>
+          </button>
+
+          <button class="btn-primary" id="newTransferBtn">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            <span>Log Transfer</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Mobile view switcher row -->
+      <div class="mobile-nav-strip" aria-label="Mobile workspace views">
+        <button class="mobile-view-tab active" data-view="transfers">Transfers</button>
+        <button class="mobile-view-tab" data-view="map">Route Map</button>
+        <button class="mobile-view-tab" data-view="board">Store Board</button>
+      </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="main-container">
+      <!-- Page Intro Header -->
+      <section class="page-head">
+        <div class="page-head-title">
+          <h1>Product Movement</h1>
+          <p class="page-subtitle">Real-time tracking of inventory transfers across six retail locations.</p>
+        </div>
+        <div class="page-head-meta">
+          <span class="meta-chip" id="lastSyncMeta">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>
+            <span id="currentDateLabel">Dec 25, 2026</span>
+          </span>
+          <button class="btn-ghost btn-sm" id="exportCsvBtn" title="Export all transfers as CSV">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <span>Export CSV</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Architectural Hairline Metric Strip -->
+      <section class="metric-strip" id="metricStrip" aria-label="Transfer summary counts">
+        <button class="metric-cell active" data-status-filter="all" id="metricAll">
+          <span class="metric-label">Total Tracked</span>
+          <span class="metric-value" id="statTotal">0</span>
+          <span class="metric-hint" id="statUnits">0 units</span>
+        </button>
+        <button class="metric-cell" data-status-filter="in_transit" id="metricTransit">
+          <span class="metric-label"><i class="dot dot-transit"></i>In Transit</span>
+          <span class="metric-value" id="statTransit">0</span>
+          <span class="metric-hint">moving between stores</span>
+        </button>
+        <button class="metric-cell" data-status-filter="delayed" id="metricDelayed">
+          <span class="metric-label"><i class="dot dot-delayed"></i>Delayed / Hold</span>
+          <span class="metric-value" id="statDelayed">0</span>
+          <span class="metric-hint" id="statOverdue">needs attention</span>
+        </button>
+        <button class="metric-cell" data-status-filter="dispatched" id="metricDispatched">
+          <span class="metric-label"><i class="dot dot-dispatched"></i>Dispatched</span>
+          <span class="metric-value" id="statDispatched">0</span>
+          <span class="metric-hint">queued for courier</span>
+        </button>
+        <button class="metric-cell" data-status-filter="pending" id="metricPending">
+          <span class="metric-label"><i class="dot dot-pending"></i>Pending</span>
+          <span class="metric-value" id="statPending">0</span>
+          <span class="metric-hint">awaiting pickup</span>
+        </button>
+        <button class="metric-cell" data-status-filter="delivered" id="metricDelivered">
+          <span class="metric-label"><i class="dot dot-delivered"></i>At Target</span>
+          <span class="metric-value" id="statDelivered">0</span>
+          <span class="metric-hint">completed transfers</span>
+        </button>
+      </section>
+
+      <!-- Filter Toolbar -->
+      <section class="toolbar" aria-label="Search and filter transfers">
+        <div class="search-wrap">
+          <svg class="search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.2" y2="16.2"/></svg>
+          <input type="search" id="searchInput" placeholder="Search product, SKU, notes…" aria-label="Search transfers" autocomplete="off" />
+          <kbd class="kbd-hint">/</kbd>
+        </div>
+
+        <button class="btn-secondary filter-toggle-mobile" id="mobileFilterToggle" aria-expanded="false">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><line x1="4" y1="6" x2="20" y2="6"/><line x1="7" y1="12" x2="17" y2="12"/><line x1="10" y1="18" x2="14" y2="18"/></svg>
+          <span>Filters</span>
+          <span class="filter-count-badge hidden" id="mobileFilterBadge">0</span>
+        </button>
+
+        <div class="filter-group" id="filterGroup">
+          <div class="select-wrap">
+            <label for="filterOrigin">Origin</label>
+            <select id="filterOrigin">
+              <option value="all">All stores</option>
+            </select>
+          </div>
+          <div class="select-wrap">
+            <label for="filterCurrent">Current</label>
+            <select id="filterCurrent">
+              <option value="all">All stores</option>
+            </select>
+          </div>
+          <div class="select-wrap">
+            <label for="filterTarget">Target</label>
+            <select id="filterTarget">
+              <option value="all">All stores</option>
+            </select>
+          </div>
+          <div class="select-wrap">
+            <label for="filterStatus">Status</label>
+            <select id="filterStatus">
+              <option value="all">Any status</option>
+              <option value="pending">Pending</option>
+              <option value="dispatched">Dispatched</option>
+              <option value="in_transit">In Transit</option>
+              <option value="delayed">Delayed / Hold</option>
+              <option value="delivered">Delivered</option>
+            </select>
+          </div>
+          <div class="select-wrap">
+            <label for="sortBy">Sort</label>
+            <select id="sortBy">
+              <option value="updated_desc">Recently updated</option>
+              <option value="target_asc">Target date (soonest)</option>
+              <option value="ship_desc">Ship date (newest)</option>
+              <option value="name_asc">Product (A–Z)</option>
+              <option value="priority_desc">Priority</option>
+            </select>
+          </div>
+          <button class="btn-text hidden" id="clearFiltersBtn">Reset</button>
+        </div>
+      </section>
+
+      <!-- Active View 1: Transfers Ledger -->
+      <section class="view-panel active" id="viewTransfers" aria-label="Transfers ledger">
+        <div class="ledger-card">
+          <!-- Desktop Table -->
+          <div class="table-scroll">
+            <table class="ledger-table" id="ledgerTable">
+              <thead>
+                <tr>
+                  <th class="col-product">Product &amp; SKU</th>
+                  <th class="col-route">Origin → Current → Target</th>
+                  <th class="col-qty">Qty</th>
+                  <th class="col-status">Status</th>
+                  <th class="col-dates">Ship &amp; Target Dates</th>
+                  <th class="col-notes">Latest Note</th>
+                  <th class="col-updated">Updated</th>
+                  <th class="col-actions"><span class="sr-only">Actions</span></th>
+                </tr>
+              </thead>
+              <tbody id="ledgerBody"></tbody>
+            </table>
+          </div>
+
+          <!-- Mobile Card Stack -->
+          <div class="mobile-ledger-list" id="mobileLedgerList"></div>
+
+          <!-- Empty State -->
+          <div class="empty-state hidden" id="emptyState">
+            <div class="empty-icon">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.2" y2="16.2"/></svg>
+            </div>
+            <h3>No matching transfers</h3>
+            <p>Adjust your store or status filters, or log a new product transfer.</p>
+            <div class="empty-actions">
+              <button class="btn-secondary" id="emptyResetBtn">Clear filters</button>
+              <button class="btn-primary" id="emptyNewBtn">Log Transfer</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Active View 2: Interactive 6-Store Route Map -->
+      <section class="view-panel" id="viewMap" aria-label="Interactive 6-store route map">
+        <div class="map-layout">
+          <div class="map-canvas-card">
+            <div class="map-card-head">
+              <div>
+                <h2>Inter-Store Transit Network</h2>
+                <p>Click any store node or route corridor to inspect shipments moving between locations.</p>
+              </div>
+              <div class="map-legend">
+                <span><i class="legend-line legend-active"></i>In transit</span>
+                <span><i class="legend-line legend-delayed"></i>Delayed</span>
+                <span><i class="legend-line legend-delivered"></i>Completed</span>
+              </div>
+            </div>
+            <div class="map-stage" id="mapStage">
+              <svg id="routeMapSvg" viewBox="0 0 960 460" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Map of six stores and product transfer corridors"></svg>
+            </div>
+          </div>
+
+          <aside class="map-inspector" id="mapInspector">
+            <!-- Dynamically rendered -->
+          </aside>
+        </div>
+
+        <!-- 6-Store Quick Grid underneath map -->
+        <div class="store-directory-grid" id="storeDirectoryGrid"></div>
+      </section>
+
+      <!-- Active View 3: 6-Column Store Board -->
+      <section class="view-panel" id="viewBoard" aria-label="Six-store location board">
+        <div class="board-intro">
+          <p>Products grouped by <strong>current location</strong>. Drag any card to another store column—or use its Move menu—to update all collaborators in real time.</p>
+        </div>
+        <div class="board-grid" id="boardGrid"></div>
+      </section>
+    </main>
+
+    <!-- Bottom floating quick-action bar on mobile -->
+    <button class="mobile-fab" id="mobileFab" aria-label="Log new transfer">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      <span>New Transfer</span>
+    </button>
+  </div>
+
+  <!-- Product Detail & Notes Slide-Over Drawer -->
+  <div class="drawer-backdrop hidden" id="drawerBackdrop"></div>
+  <aside class="detail-drawer hidden" id="detailDrawer" role="dialog" aria-modal="true" aria-labelledby="drawerTitle">
+    <div class="drawer-content" id="drawerContent"></div>
+  </aside>
+
+  <!-- Create / Edit Transfer Modal -->
+  <div class="modal-backdrop hidden" id="transferModalBackdrop">
+    <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="transferModalTitle">
+      <div class="modal-header">
+        <div>
+          <h2 id="transferModalTitle">Log New Transfer</h2>
+          <p class="modal-subtitle">Assign origin, current, and target stores with dates and notes.</p>
+        </div>
+        <button class="icon-btn" id="closeTransferModal" aria-label="Close modal">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <form id="transferForm" class="modal-form">
+        <div class="form-grid-2">
+          <div class="field field-span-2">
+            <label for="fName">Product Name <span class="req">*</span></label>
+            <input type="text" id="fName" name="name" required placeholder="e.g., Alder Lounge Chair (Oat Linen)" />
+          </div>
+          <div class="field">
+            <label for="fSku">SKU / Reference</label>
+            <input type="text" id="fSku" name="sku" placeholder="Auto-generated if blank" />
+          </div>
+          <div class="field">
+            <label for="fCategory">Category</label>
+            <select id="fCategory" name="category">
+              <option value="Furniture">Furniture</option>
+              <option value="Lighting">Lighting</option>
+              <option value="Homeware">Homeware</option>
+              <option value="Textiles">Textiles</option>
+              <option value="Decor">Decor</option>
+              <option value="Accessories">Accessories</option>
+              <option value="Architectural">Architectural</option>
+              <option value="General">General</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="fQty">Quantity</label>
+            <input type="number" id="fQty" name="quantity" min="1" max="99999" value="1" />
+          </div>
+          <div class="field">
+            <label for="fUnit">Unit</label>
+            <select id="fUnit" name="unit">
+              <option value="units">units</option>
+              <option value="boxes">boxes</option>
+              <option value="sets">sets</option>
+              <option value="packs">packs</option>
+              <option value="crates">crates</option>
+              <option value="pairs">pairs</option>
+              <option value="pallets">pallets</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-section-box">
+          <div class="form-section-title">
+            <span>Store Locations</span>
+            <span class="live-route-preview" id="modalRoutePreview"></span>
+          </div>
+          <div class="form-grid-3">
+            <div class="field">
+              <label for="fOrigin">Original Location</label>
+              <select id="fOrigin" name="originalLocation"></select>
+            </div>
+            <div class="field">
+              <label for="fCurrent">Current Location</label>
+              <select id="fCurrent" name="currentLocation"></select>
+            </div>
+            <div class="field">
+              <label for="fTarget">Target Location</label>
+              <select id="fTarget" name="targetLocation"></select>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-grid-2">
+          <div class="field">
+            <label for="fShipDate">Ship / Origin Date</label>
+            <input type="date" id="fShipDate" name="shipDate" />
+          </div>
+          <div class="field">
+            <label for="fTargetDate">Expected Target Date</label>
+            <input type="date" id="fTargetDate" name="targetDate" />
+          </div>
+          <div class="field">
+            <label for="fStatus">Status</label>
+            <select id="fStatus" name="status">
+              <option value="pending">Pending</option>
+              <option value="dispatched">Dispatched</option>
+              <option value="in_transit" selected>In Transit</option>
+              <option value="delayed">Delayed / Hold</option>
+              <option value="delivered">Delivered</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="fPriority">Priority</label>
+            <select id="fPriority" name="priority">
+              <option value="normal" selected>Normal</option>
+              <option value="high">High</option>
+              <option value="urgent">Urgent</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="fNote">Notes / Handling Instructions</label>
+          <textarea id="fNote" name="pinnedNote" rows="3" placeholder="Add packaging details, courier instructions, customer holds, or condition notes..."></textarea>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn-secondary" id="cancelTransferModal">Cancel</button>
+          <button type="submit" class="btn-primary" id="submitTransferBtn">Create Transfer</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Presence & Profile Popover -->
+  <div class="popover hidden" id="presencePopover" role="dialog" aria-label="Collaborators and user profile">
+    <div class="popover-section">
+      <div class="popover-head">
+        <h3>Online Now</h3>
+        <span class="badge-live" id="onlineCountBadge">1 active</span>
+      </div>
+      <div class="online-list" id="onlineUsersList"></div>
+    </div>
+    <div class="popover-divider"></div>
+    <div class="popover-section">
+      <h3 class="mb-sm">Your Profile</h3>
+      <p class="popover-hint">Changes apply to this browser tab—open a second tab to test real-time updates between users.</p>
+      <form id="profileForm" class="profile-form">
+        <div class="field">
+          <label for="pName">Display Name</label>
+          <input type="text" id="pName" maxlength="40" required />
+        </div>
+        <div class="form-grid-2">
+          <div class="field">
+            <label for="pRole">Role</label>
+            <input type="text" id="pRole" maxlength="30" placeholder="Store Lead" />
+          </div>
+          <div class="field">
+            <label for="pStore">Home Store</label>
+            <select id="pStore"></select>
+          </div>
+        </div>
+        <div class="field">
+          <label>Avatar Accent</label>
+          <div class="color-swatches" id="profileColorSwatches"></div>
+        </div>
+        <button type="submit" class="btn-primary btn-full">Save Profile</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Manage 6 Stores Modal -->
+  <div class="modal-backdrop hidden" id="storesModalBackdrop">
+    <div class="modal-dialog modal-lg" role="dialog" aria-modal="true" aria-labelledby="storesModalTitle">
+      <div class="modal-header">
+        <div>
+          <h2 id="storesModalTitle">Manage 6 Store Locations</h2>
+          <p class="modal-subtitle">Customize names, districts, managers, and capacity. Updates sync live to all users.</p>
+        </div>
+        <button class="icon-btn" id="closeStoresModal" aria-label="Close stores modal">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="stores-editor-list" id="storesEditorList"></div>
+      <div class="modal-footer">
+        <button type="button" class="btn-secondary" id="doneStoresModal">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Live Toast Notification Region -->
+  <div class="toast-container" id="toastContainer" aria-live="polite" aria-atomic="true"></div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
