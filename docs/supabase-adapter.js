@@ -226,9 +226,9 @@
       const s = String(v ?? '');
       return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
     };
-    const headers = ['SKU', 'Product Name', 'Category', 'Quantity', 'Unit', 'Original Location', 'Current Location', 'Target Location', 'Status', 'Priority', 'Ship Date', 'Target Date', 'Last Updated', 'Updated By', 'Summary Note', 'Note Count'];
+    const headers = ['Part Number / SKU', 'Product Name', 'Quantity', 'Original Location', 'Current Location', 'Target Location', 'Status', 'Priority', 'Ship Date', 'Target Date', 'Last Updated', 'Updated By', 'Summary Note', 'Note Count'];
     const rows = latestCache.products.map((p) => [
-      p.sku, p.name, p.category, p.quantity, p.unit,
+      p.sku || '', p.name, p.quantity,
       storeName(p.originalLocation), storeName(p.currentLocation), storeName(p.targetLocation),
       statusLabel(p.status), p.priority, p.shipDate, p.targetDate, p.updatedAt, p.updatedBy,
       p.pinnedNote, (p.notes || []).filter((n) => n.type === 'note').length
@@ -563,15 +563,15 @@
           const targ = isValidStore(body.targetLocation) ? body.targetLocation : latestCache.stores[1].id;
           const curr = isValidStore(body.currentLocation) ? body.currentLocation : orig;
           const qty = Math.max(1, Math.round(Number(body.quantity) || 1));
-          const unit = String(body.unit || 'units').trim() || 'units';
+          const unit = String(body.unit || '').trim();
           const pinnedNote = String(body.pinnedNote || '').trim();
 
           markLocal(id);
           const { error: pErr } = await sb.from('products').insert({
             id,
-            sku: (String(body.sku || '').trim().toUpperCase()) || `TRN-${Math.floor(1000 + Math.random() * 9000)}`,
+            sku: String(body.sku || '').trim().toUpperCase(),
             name,
-            category: body.category || 'General',
+            category: String(body.category || '').trim(),
             quantity: qty,
             unit,
             original_location: orig,
@@ -595,7 +595,7 @@
             author: actor.name,
             author_color: actor.color,
             store: orig,
-            text: `Created transfer from ${getStoreName(orig)} to ${getStoreName(targ)} (${qty} ${unit}).`,
+            text: `Created transfer from ${getStoreName(orig)} to ${getStoreName(targ)} (qty ${qty}).`,
             tag: 'Created',
             created_at: now
           }];
@@ -672,7 +672,9 @@
             const logs = [];
 
             if (body.quantity !== undefined) updates.quantity = Math.max(1, Math.round(Number(body.quantity) || 1));
-            if (body.unit) updates.unit = String(body.unit).trim();
+            if (typeof body.sku === 'string') updates.sku = body.sku.trim().toUpperCase().slice(0, 64);
+            if (typeof body.name === 'string' && body.name.trim()) updates.name = body.name.trim().slice(0, 140);
+            if (typeof body.unit === 'string') updates.unit = body.unit.trim();
             if (body.priority) updates.priority = body.priority;
             if (body.originalLocation && isValidStore(body.originalLocation) && body.originalLocation !== existing.originalLocation) {
               updates.original_location = body.originalLocation;
@@ -912,17 +914,17 @@
       const targ = isValidStore(body.targetLocation) ? body.targetLocation : db.stores[1].id;
       const curr = isValidStore(body.currentLocation) ? body.currentLocation : orig;
       const qty = Math.max(1, Math.round(Number(body.quantity) || 1));
-      const unit = body.unit || 'units';
+      const unit = String(body.unit || '').trim();
       const product = {
         id: uid('prd'),
-        sku: (String(body.sku || '').trim().toUpperCase()) || `TRN-${Math.floor(1000 + Math.random() * 9000)}`,
-        name, category: body.category || 'General', quantity: qty, unit,
+        sku: String(body.sku || '').trim().toUpperCase(),
+        name, category: String(body.category || '').trim(), quantity: qty, unit,
         originalLocation: orig, currentLocation: curr, targetLocation: targ,
         status: body.status || 'pending', priority: body.priority || 'normal',
         shipDate: body.shipDate || '', targetDate: body.targetDate || '',
         pinnedNote: String(body.pinnedNote || '').trim(),
         createdAt: now, updatedAt: now, updatedBy: actor.name,
-        notes: [{ id: uid('nt'), type: 'system', author: actor.name, authorColor: actor.color, store: orig, text: `Created transfer from ${getStoreName(orig)} to ${getStoreName(targ)} (${qty} ${unit}).`, tag: 'Created', createdAt: now }]
+        notes: [{ id: uid('nt'), type: 'system', author: actor.name, authorColor: actor.color, store: orig, text: `Created transfer from ${getStoreName(orig)} to ${getStoreName(targ)} (qty ${qty}).`, tag: 'Created', createdAt: now }]
       };
       if (product.pinnedNote) product.notes.push({ id: uid('nt'), type: 'note', author: actor.name, authorColor: actor.color, store: actor.store, text: product.pinnedNote, tag: 'Note', createdAt: now });
       db.products.unshift(product);
@@ -958,7 +960,9 @@
         const logs = [];
         let summary = `${actor.name} updated ${p.name}`;
         if (body.quantity !== undefined) p.quantity = Math.max(1, Math.round(Number(body.quantity) || 1));
-        if (body.unit) p.unit = String(body.unit).trim();
+        if (typeof body.sku === 'string') p.sku = body.sku.trim().toUpperCase().slice(0, 64);
+        if (typeof body.name === 'string' && body.name.trim()) p.name = body.name.trim().slice(0, 140);
+        if (typeof body.unit === 'string') p.unit = body.unit.trim();
         if (body.priority) p.priority = body.priority;
         if (body.originalLocation && isValidStore(body.originalLocation) && body.originalLocation !== p.originalLocation) {
           logs.push({ text: `Original location updated: ${getStoreName(p.originalLocation)} → ${getStoreName(body.originalLocation)}.`, tag: 'Location' });

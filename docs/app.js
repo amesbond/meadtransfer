@@ -201,6 +201,27 @@
     return data;
   }
 
+  const NORTH_TO_SOUTH_ORDER = ['janesville', 'rockford', 'meads', 'peoria', 'normal', 'champaign'];
+  function storeNorthSouthRank(store) {
+    const tokens = [store?.name, store?.shortName, store?.code]
+      .map((v) => String(v || '').toLowerCase().replace(/[^a-z0-9]/g, ''));
+    const aliases = [
+      ['janesville', 'jane'],
+      ['rockford', 'rock'],
+      ['meads', 'mead'],
+      ['peoria'],
+      ['normal'],
+      ['champaign', 'champ']
+    ];
+    for (let i = 0; i < aliases.length; i++) {
+      if (aliases[i].some((a) => tokens.some((t) => t.startsWith(a) || t.includes(a)))) return i;
+    }
+    return NORTH_TO_SOUTH_ORDER.length + (Number(store?.sortOrder) || 99);
+  }
+  function sortStoresNorthToSouth(list) {
+    return [...(list || [])].sort((a, b) => storeNorthSouthRank(a) - storeNorthSouthRank(b));
+  }
+
   function connectSSE() {
     if (eventSource) {
       try { eventSource.close(); } catch {}
@@ -222,7 +243,7 @@
 
     eventSource.addEventListener('init', (e) => {
       const payload = JSON.parse(e.data);
-      state.stores = payload.stores || [];
+      state.stores = sortStoresNorthToSouth(payload.stores || []);
       state.products = payload.products || [];
       state.presence = payload.presence || [];
       state.connected = true;
@@ -280,7 +301,7 @@
 
     eventSource.addEventListener('stores_updated', (e) => {
       const payload = JSON.parse(e.data);
-      state.stores = payload.stores || state.stores;
+      state.stores = sortStoresNorthToSouth(payload.stores || state.stores);
       populateStoreSelects();
       renderAll();
       if (payload.clientId !== state.clientId && payload.summary) {
@@ -371,7 +392,7 @@
       if (status !== 'all' && p.status !== status) return false;
       if (q) {
         const hay = [
-          p.name, p.sku, p.category, p.pinnedNote, p.updatedBy,
+          p.name, p.sku, p.pinnedNote, p.updatedBy,
           getStore(p.originalLocation).name,
           getStore(p.currentLocation).name,
           getStore(p.targetLocation).name,
@@ -476,7 +497,7 @@
     }).length;
 
     $('#statTotal').textContent = all.length;
-    $('#statUnits').textContent = `${totalUnits} total units`;
+    $('#statUnits').textContent = `${totalUnits} total qty`;
     $('#statTransit').textContent = count('in_transit');
     $('#statDelayed').textContent = count('delayed');
     $('#statOverdue').textContent = overdue > 0 ? `${overdue} past target date` : 'all on schedule';
@@ -581,18 +602,16 @@
               <span class="product-name">${esc(p.name)}</span>
             </div>
             <div class="product-meta">
-              <span class="sku-tag">${esc(p.sku)}</span>
-              <span>·</span>
-              <span>${esc(p.category)}</span>
+              ${p.sku ? `<span class="sku-tag">${esc(p.sku)}</span>` : ''}
               ${p.priority === 'urgent' ? '<span class="priority-pip priority-urgent">Urgent</span>' : ''}
               ${p.priority === 'high' ? '<span class="priority-pip priority-high">High</span>' : ''}
+              ${p.priority === 'low' ? '<span class="priority-pip priority-low">Low</span>' : ''}
               ${otherViewers.length ? `<span class="viewer-dot-inline">● ${esc(otherViewers[0].name.split(' ')[0])} viewing</span>` : ''}
             </div>
           </td>
           <td>${buildRouteVizHTML(p)}</td>
           <td>
             <span class="qty-val">${esc(p.quantity)}</span>
-            <span class="qty-unit">${esc(p.unit)}</span>
           </td>
           <td>${statusPillHTML(p.status)}</td>
           <td>
@@ -659,10 +678,11 @@
             <div>
               <div class="m-card-title">${esc(p.name)}</div>
               <div class="m-card-sub">
-                <span class="sku-tag">${esc(p.sku)}</span>
-                <span>·</span>
-                <span>${esc(p.quantity)} ${esc(p.unit)}</span>
+                ${p.sku ? `<span class="sku-tag">${esc(p.sku)}</span><span>·</span>` : ''}
+                <span>Qty: ${esc(p.quantity)}</span>
                 ${p.priority === 'urgent' ? '<span class="priority-pip priority-urgent">Urgent</span>' : ''}
+                ${p.priority === 'high' ? '<span class="priority-pip priority-high">High</span>' : ''}
+                ${p.priority === 'low' ? '<span class="priority-pip priority-low">Low</span>' : ''}
               </div>
             </div>
             ${statusPillHTML(p.status)}
@@ -963,7 +983,7 @@
                 ${statusPillHTML(p.status)}
               </div>
               <div class="inspector-item-meta">
-                <span>${esc(p.quantity)} ${esc(p.unit)}</span>
+                <span>Qty: ${esc(p.quantity)}</span>
                 <span>Due ${esc(formatShortDate(p.targetDate))}</span>
               </div>
             </div>`).join('')}
@@ -1034,7 +1054,7 @@
             <div class="store-capacity-fill" style="width:${pct}%;background:${esc(s.color)}"></div>
           </div>
           <div class="store-card-counts">
-            <span>${units} units</span>
+            <span>${units} qty</span>
             <span>${inbound} inbound</span>
           </div>
         </div>`;
@@ -1095,7 +1115,7 @@
                     <span>${esc(getStore(p.originalLocation).code)}</span>
                     <span>→</span>
                     <strong>${esc(getStore(p.targetLocation).code)}</strong>
-                    <span style="margin-left:auto">${esc(p.quantity)} ${esc(p.unit)}</span>
+                    <span style="margin-left:auto">Qty ${esc(p.quantity)}</span>
                   </div>
                   <div>${statusPillHTML(p.status)}</div>
                   <div class="board-card-foot">
@@ -1243,9 +1263,7 @@
       <div class="drawer-head">
         <div style="min-width:0">
           <div class="drawer-eyebrow">
-            <span class="sku-tag">${esc(p.sku)}</span>
-            <span style="color:var(--ink-faint)">·</span>
-            <span style="font-size:12px;color:var(--ink-muted)">${esc(p.category)}</span>
+            ${p.sku ? `<span class="sku-tag">${esc(p.sku)}</span>` : ''}
             ${statusPillHTML(p.status)}
           </div>
           <h2 class="drawer-title" id="drawerTitle">${esc(p.name)}</h2>
@@ -1335,18 +1353,25 @@
             <div class="field">
               <label for="dPriority">Priority</label>
               <select id="dPriority">
+                <option value="low" ${p.priority === 'low' ? 'selected' : ''}>Low</option>
                 <option value="normal" ${p.priority === 'normal' ? 'selected' : ''}>Normal</option>
                 <option value="high" ${p.priority === 'high' ? 'selected' : ''}>High</option>
                 <option value="urgent" ${p.priority === 'urgent' ? 'selected' : ''}>Urgent</option>
               </select>
             </div>
             <div class="field">
-              <label for="dQty">Quantity (${esc(p.unit)})</label>
+              <label for="dQty">Quantity</label>
               <input type="number" id="dQty" min="1" max="99999" value="${esc(p.quantity)}" />
             </div>
             <div class="field">
-              <label for="dUnit">Unit</label>
-              <input type="text" id="dUnit" value="${esc(p.unit)}" maxlength="20" />
+              <label for="dSku">Part Number / SKU</label>
+              <div class="sku-input-row">
+                <input type="text" id="dSku" value="${esc(p.sku || '')}" placeholder="Optional" maxlength="64" />
+                <button type="button" class="btn-scan" id="scanSkuDrawerBtn" title="Scan barcode with camera" aria-label="Scan barcode with camera">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><line x1="7" y1="8" x2="7" y2="16"/><line x1="11" y1="8" x2="11" y2="16"/><line x1="14" y1="8" x2="14" y2="16"/><line x1="17" y1="8" x2="17" y2="16"/></svg>
+                  <span>Scan</span>
+                </button>
+              </div>
             </div>
           </div>
         </section>
@@ -1445,7 +1470,14 @@
     $('#dStatus').addEventListener('change', (e) => patchField({ status: e.target.value }));
     $('#dPriority').addEventListener('change', (e) => patchField({ priority: e.target.value }));
     $('#dQty').addEventListener('change', (e) => patchField({ quantity: Number(e.target.value) || 1 }));
-    $('#dUnit').addEventListener('change', (e) => patchField({ unit: e.target.value }));
+    $('#dSku').addEventListener('change', (e) => patchField({ sku: e.target.value.trim().toUpperCase() }));
+    $('#scanSkuDrawerBtn')?.addEventListener('click', () => {
+      openBarcodeScanner($('#dSku'), (code) => {
+        const clean = String(code || '').trim().toUpperCase();
+        $('#dSku').value = clean;
+        patchField({ sku: clean });
+      });
+    });
 
     // Pinned summary note auto-save on debounce + blur
     let pinTimer = null;
@@ -1891,6 +1923,146 @@
   }
 
   // ------------------------------------------------------------------
+  // Camera Barcode Scanner (Native BarcodeDetector + ZXing Safari fallback)
+  // ------------------------------------------------------------------
+  let activeScanStream = null;
+  let activeScanRAF = null;
+  let activeZxingControls = null;
+  let activeScanCallback = null;
+
+  function loadZxingFallback() {
+    if (window.ZXingBrowser) return Promise.resolve(window.ZXingBrowser);
+    return new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = 'https://cdn.jsdelivr.net/npm/@zxing/browser@0.1.5/umd/zxing-browser.min.js';
+      s.onload = () => resolve(window.ZXingBrowser);
+      s.onerror = () => reject(new Error('Could not load barcode reader library.'));
+      document.head.appendChild(s);
+    });
+  }
+
+  function closeBarcodeScanner() {
+    if (activeScanRAF) {
+      cancelAnimationFrame(activeScanRAF);
+      activeScanRAF = null;
+    }
+    if (activeZxingControls) {
+      try { activeZxingControls.stop(); } catch {}
+      activeZxingControls = null;
+    }
+    if (activeScanStream) {
+      activeScanStream.getTracks().forEach((t) => t.stop());
+      activeScanStream = null;
+    }
+    const video = $('#scannerVideo');
+    if (video) video.srcObject = null;
+    activeScanCallback = null;
+    $('#scannerModalBackdrop')?.classList.add('hidden');
+  }
+
+  async function openBarcodeScanner(targetInput, onDetected) {
+    const backdrop = $('#scannerModalBackdrop');
+    const video = $('#scannerVideo');
+    const statusEl = $('#scannerStatus');
+    if (!backdrop || !video || !statusEl) return;
+
+    closeBarcodeScanner();
+    activeScanCallback = onDetected || ((code) => {
+      if (targetInput) {
+        targetInput.value = String(code || '').trim().toUpperCase();
+        targetInput.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+    });
+
+    statusEl.className = 'scanner-status';
+    statusEl.textContent = 'Requesting camera access…';
+    backdrop.classList.remove('hidden');
+
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      statusEl.className = 'scanner-status is-error';
+      statusEl.textContent = 'Camera scanning requires a modern mobile browser over HTTPS.';
+      return;
+    }
+
+    const handleSuccess = (raw) => {
+      const code = String(raw || '').trim();
+      if (!code) return;
+      const cb = activeScanCallback;
+      statusEl.className = 'scanner-status is-success';
+      statusEl.textContent = `Scanned: ${code}`;
+      if (navigator.vibrate) { try { navigator.vibrate(60); } catch {} }
+      if (cb) cb(code);
+      showToast(`Scanned ${code}`, 'var(--emerald)');
+      setTimeout(closeBarcodeScanner, 380);
+    };
+
+    // Try native BarcodeDetector first (Android Chrome, Edge, newer Safari)
+    if ('BarcodeDetector' in window) {
+      try {
+        const formats = ['code_128', 'code_39', 'ean_13', 'ean_8', 'upc_a', 'upc_e', 'itf', 'qr_code'];
+        const detector = new window.BarcodeDetector({ formats });
+        activeScanStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: 'environment' } },
+          audio: false
+        });
+        video.srcObject = activeScanStream;
+        await video.play();
+        statusEl.textContent = 'Align barcode inside the box…';
+
+        const scanLoop = async () => {
+          if (!activeScanStream) return;
+          try {
+            const results = await detector.detect(video);
+            if (results && results.length && results[0].rawValue) {
+              handleSuccess(results[0].rawValue);
+              return;
+            }
+          } catch {}
+          activeScanRAF = requestAnimationFrame(scanLoop);
+        };
+        activeScanRAF = requestAnimationFrame(scanLoop);
+        return;
+      } catch (err) {
+        if (err && (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError')) {
+          statusEl.className = 'scanner-status is-error';
+          statusEl.textContent = 'Camera permission denied. Allow camera access in browser settings and try again.';
+          return;
+        }
+        // Fall through to ZXing fallback
+        if (activeScanStream) {
+          activeScanStream.getTracks().forEach((t) => t.stop());
+          activeScanStream = null;
+        }
+      }
+    }
+
+    // Fallback: ZXingBrowser (works great on iPhone Safari!)
+    try {
+      statusEl.textContent = 'Loading barcode scanner…';
+      const zxing = await loadZxingFallback();
+      const reader = new zxing.BrowserMultiFormatReader();
+      statusEl.textContent = 'Align barcode inside the box…';
+      activeZxingControls = await reader.decodeFromConstraints(
+        { video: { facingMode: { ideal: 'environment' } }, audio: false },
+        video,
+        (result, err) => {
+          if (result && result.getText) {
+            handleSuccess(result.getText());
+          }
+        }
+      );
+    } catch (err) {
+      statusEl.className = 'scanner-status is-error';
+      if (err && (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError')) {
+        statusEl.textContent = 'Camera permission denied. Allow camera access in browser settings and try again.';
+      } else {
+        statusEl.textContent = `Could not start scanner: ${err?.message || 'Camera unavailable.'}`;
+      }
+    }
+  }
+
+
+  // ------------------------------------------------------------------
   // Event Wiring
   // ------------------------------------------------------------------
   function bindEvents() {
@@ -1968,6 +2140,13 @@
       $(`#${id}`).addEventListener('change', updateModalRoutePreview);
     });
 
+    $('#scanSkuModalBtn')?.addEventListener('click', () => openBarcodeScanner($('#fSku')));
+    $('#closeScannerModal')?.addEventListener('click', closeBarcodeScanner);
+    $('#cancelScannerBtn')?.addEventListener('click', closeBarcodeScanner);
+    $('#scannerModalBackdrop')?.addEventListener('click', (e) => {
+      if (e.target === e.currentTarget) closeBarcodeScanner();
+    });
+
     $('#transferForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       const btn = $('#submitTransferBtn');
@@ -1975,10 +2154,8 @@
       try {
         const payload = {
           name: $('#fName').value.trim(),
-          sku: $('#fSku').value.trim(),
-          category: $('#fCategory').value,
+          sku: $('#fSku').value.trim().toUpperCase(),
           quantity: Number($('#fQty').value) || 1,
-          unit: $('#fUnit').value,
           originalLocation: $('#fOrigin').value,
           currentLocation: $('#fCurrent').value,
           targetLocation: $('#fTarget').value,
@@ -1992,7 +2169,7 @@
         };
         const res = await api('/api/products', { method: 'POST', body: JSON.stringify(payload) });
         closeTransferModal();
-        showToast(`Logged ${res.product.name}`, 'var(--emerald)');
+        showToast(`Saved ${res.product.name}`, 'var(--emerald)');
       } catch (err) {
         showToast(err.message, 'var(--rust)');
       } finally {
@@ -2046,7 +2223,8 @@
       const inField = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
 
       if (e.key === 'Escape') {
-        if (!$('#transferModalBackdrop').classList.contains('hidden')) closeTransferModal();
+        if ($('#scannerModalBackdrop') && !$('#scannerModalBackdrop').classList.contains('hidden')) closeBarcodeScanner();
+        else if (!$('#transferModalBackdrop').classList.contains('hidden')) closeTransferModal();
         else if (!$('#storesModalBackdrop').classList.contains('hidden')) closeStoresModal();
         else if (!popover.classList.contains('hidden')) popover.classList.add('hidden');
         else if (state.selectedProductId) closeDrawer();

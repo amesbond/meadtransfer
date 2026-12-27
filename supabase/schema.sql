@@ -34,7 +34,7 @@ create table if not exists public.products (
   status text not null default 'pending'
     check (status in ('pending', 'dispatched', 'in_transit', 'delayed', 'delivered')),
   priority text not null default 'normal'
-    check (priority in ('normal', 'high', 'urgent')),
+    check (priority in ('low', 'normal', 'high', 'urgent')),
   ship_date date,
   target_date date,
   pinned_note text not null default '',

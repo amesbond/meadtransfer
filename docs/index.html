@@ -147,7 +147,7 @@
       <section class="toolbar" aria-label="Search and filter transfers">
         <div class="search-wrap">
           <svg class="search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.2" y2="16.2"/></svg>
-          <input type="search" id="searchInput" placeholder="Search product, SKU, notes…" aria-label="Search transfers" autocomplete="off" />
+          <input type="search" id="searchInput" placeholder="Search product, part #, notes…" aria-label="Search transfers" autocomplete="off" />
           <kbd class="kbd-hint">/</kbd>
         </div>
 
@@ -305,104 +305,88 @@
         </button>
       </div>
       <form id="transferForm" class="modal-form">
-        <div class="form-grid-2">
-          <div class="field field-span-2">
-            <label for="fName">Product Name <span class="req">*</span></label>
-            <input type="text" id="fName" name="name" required placeholder="e.g., Alder Lounge Chair (Oat Linen)" />
-          </div>
-          <div class="field">
-            <label for="fSku">SKU / Reference</label>
-            <input type="text" id="fSku" name="sku" placeholder="Auto-generated if blank" />
-          </div>
-          <div class="field">
-            <label for="fCategory">Category</label>
-            <select id="fCategory" name="category">
-              <option value="Furniture">Furniture</option>
-              <option value="Lighting">Lighting</option>
-              <option value="Homeware">Homeware</option>
-              <option value="Textiles">Textiles</option>
-              <option value="Decor">Decor</option>
-              <option value="Accessories">Accessories</option>
-              <option value="Architectural">Architectural</option>
-              <option value="General">General</option>
-            </select>
-          </div>
-          <div class="field">
-            <label for="fQty">Quantity</label>
-            <input type="number" id="fQty" name="quantity" min="1" max="99999" value="1" />
-          </div>
-          <div class="field">
-            <label for="fUnit">Unit</label>
-            <select id="fUnit" name="unit">
-              <option value="units">units</option>
-              <option value="boxes">boxes</option>
-              <option value="sets">sets</option>
-              <option value="packs">packs</option>
-              <option value="crates">crates</option>
-              <option value="pairs">pairs</option>
-              <option value="pallets">pallets</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="form-section-box">
-          <div class="form-section-title">
-            <span>Store Locations</span>
-            <span class="live-route-preview" id="modalRoutePreview"></span>
-          </div>
-          <div class="form-grid-3">
-            <div class="field">
-              <label for="fOrigin">Original Location</label>
-              <select id="fOrigin" name="originalLocation"></select>
+        <div class="modal-scroll-body">
+          <div class="form-grid-2">
+            <div class="field field-span-2">
+              <label for="fName">Product Name <span class="req">*</span></label>
+              <input type="text" id="fName" name="name" required placeholder="e.g., Quantity, Description, Size, Color, Etc." />
             </div>
             <div class="field">
-              <label for="fCurrent">Current Location</label>
-              <select id="fCurrent" name="currentLocation"></select>
+              <label for="fSku">Part Number / SKU</label>
+              <div class="sku-input-row">
+                <input type="text" id="fSku" name="sku" placeholder="Optional — blank or scan" />
+                <button type="button" class="btn-scan" id="scanSkuModalBtn" title="Scan barcode with camera" aria-label="Scan barcode with camera">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><line x1="7" y1="8" x2="7" y2="16"/><line x1="11" y1="8" x2="11" y2="16"/><line x1="14" y1="8" x2="14" y2="16"/><line x1="17" y1="8" x2="17" y2="16"/></svg>
+                  <span>Scan</span>
+                </button>
+              </div>
             </div>
             <div class="field">
-              <label for="fTarget">Target Location</label>
-              <select id="fTarget" name="targetLocation"></select>
+              <label for="fQty">Quantity</label>
+              <input type="number" id="fQty" name="quantity" min="1" max="99999" value="1" />
             </div>
           </div>
-        </div>
 
-        <div class="form-grid-2">
-          <div class="field">
-            <label for="fShipDate">Ship / Origin Date</label>
-            <input type="date" id="fShipDate" name="shipDate" />
+          <div class="form-section-box">
+            <div class="form-section-title">
+              <span>Store Locations</span>
+              <span class="live-route-preview" id="modalRoutePreview"></span>
+            </div>
+            <div class="form-grid-3">
+              <div class="field">
+                <label for="fOrigin">Original Location</label>
+                <select id="fOrigin" name="originalLocation"></select>
+              </div>
+              <div class="field">
+                <label for="fCurrent">Current Location</label>
+                <select id="fCurrent" name="currentLocation"></select>
+              </div>
+              <div class="field">
+                <label for="fTarget">Target Location</label>
+                <select id="fTarget" name="targetLocation"></select>
+              </div>
+            </div>
           </div>
-          <div class="field">
-            <label for="fTargetDate">Expected Target Date</label>
-            <input type="date" id="fTargetDate" name="targetDate" />
-          </div>
-          <div class="field">
-            <label for="fStatus">Status</label>
-            <select id="fStatus" name="status">
-              <option value="pending">Pending</option>
-              <option value="dispatched">Dispatched</option>
-              <option value="in_transit" selected>In Transit</option>
-              <option value="delayed">Delayed / Hold</option>
-              <option value="delivered">Delivered</option>
-            </select>
-          </div>
-          <div class="field">
-            <label for="fPriority">Priority</label>
-            <select id="fPriority" name="priority">
-              <option value="normal" selected>Normal</option>
-              <option value="high">High</option>
-              <option value="urgent">Urgent</option>
-            </select>
-          </div>
-        </div>
 
-        <div class="field">
-          <label for="fNote">Notes / Handling Instructions</label>
-          <textarea id="fNote" name="pinnedNote" rows="3" placeholder="Add packaging details, courier instructions, customer holds, or condition notes..."></textarea>
+          <div class="form-grid-2">
+            <div class="field">
+              <label for="fShipDate">Ship / Origin Date</label>
+              <input type="date" id="fShipDate" name="shipDate" />
+            </div>
+            <div class="field">
+              <label for="fTargetDate">Expected Target Date</label>
+              <input type="date" id="fTargetDate" name="targetDate" />
+            </div>
+            <div class="field">
+              <label for="fStatus">Status</label>
+              <select id="fStatus" name="status">
+                <option value="pending">Pending</option>
+                <option value="dispatched">Dispatched</option>
+                <option value="in_transit" selected>In Transit</option>
+                <option value="delayed">Delayed / Hold</option>
+                <option value="delivered">Delivered</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="fPriority">Priority</label>
+              <select id="fPriority" name="priority">
+                <option value="low">Low</option>
+                <option value="normal" selected>Normal</option>
+                <option value="high">High</option>
+                <option value="urgent">Urgent</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="fNote">Notes / Handling Instructions</label>
+            <textarea id="fNote" name="pinnedNote" rows="3" placeholder="Add packaging details, courier instructions, customer holds, or condition notes..."></textarea>
+          </div>
         </div>
 
         <div class="modal-footer">
           <button type="button" class="btn-secondary" id="cancelTransferModal">Cancel</button>
-          <button type="submit" class="btn-primary" id="submitTransferBtn">Create Transfer</button>
+          <button type="submit" class="btn-primary" id="submitTransferBtn">Save Transfer</button>
         </div>
       </form>
     </div>
@@ -485,12 +469,37 @@
     </div>
   </div>
 
+  <!-- Camera Barcode Scanner Modal -->
+  <div class="scanner-backdrop hidden" id="scannerModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="scannerTitle">
+    <div class="scanner-dialog">
+      <div class="modal-header">
+        <div>
+          <h2 id="scannerTitle" style="font-size:16px;">Scan Barcode</h2>
+          <p class="modal-subtitle">Point your camera at the part number or SKU barcode.</p>
+        </div>
+        <button type="button" class="icon-btn" id="closeScannerModal" aria-label="Close scanner">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="scanner-stage">
+        <video id="scannerVideo" class="scanner-video" autoplay muted playsinline></video>
+        <div class="scanner-reticle" aria-hidden="true">
+          <div class="scanner-line"></div>
+        </div>
+      </div>
+      <div class="scanner-status" id="scannerStatus">Starting camera…</div>
+      <div class="modal-footer">
+        <button type="button" class="btn-secondary" id="cancelScannerBtn">Cancel</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Live Toast Notification Region -->
   <div class="toast-container" id="toastContainer" aria-live="polite" aria-atomic="true"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-  <script src="./config.js?v=20261226c"></script>
-  <script src="./supabase-adapter.js?v=20261226c"></script>
-  <script src="./app.js?v=20261226c"></script>
+  <script src="./config.js?v=20261227a"></script>
+  <script src="./supabase-adapter.js?v=20261227a"></script>
+  <script src="./app.js?v=20261227a"></script>
 </body>
 </html>

@@ -2339,7 +2339,10 @@ button {
 .modal-dialog {
   width: min(660px, 100%);
   max-height: calc(100vh - 32px);
-  overflow-y: auto;
+  max-height: calc(100dvh - 24px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 16px;
@@ -2357,12 +2360,14 @@ button {
 }
 
 .modal-header {
-  padding: 20px 24px 16px;
+  flex-shrink: 0;
+  padding: 18px 24px 14px;
   border-bottom: 1px solid var(--border-subtle);
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
+  background: var(--surface);
 }
 
 .modal-header h2 {
@@ -2378,7 +2383,19 @@ button {
 }
 
 .modal-form {
-  padding: 18px 24px 22px;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.modal-scroll-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 16px 24px 20px;
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -2404,6 +2421,7 @@ button {
   display: flex;
   flex-direction: column;
   gap: 5px;
+  min-width: 0;
 }
 
 .field label {
@@ -2420,12 +2438,21 @@ button {
 .field select,
 .field textarea {
   width: 100%;
+  min-width: 0;
+  max-width: 100%;
   padding: 8px 11px;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 8px;
-  font-size: 13px;
+  font-size: 14px;
   transition: border-color var(--t-fast), box-shadow var(--t-fast);
+}
+
+/* Fix iOS Safari native date input overflowing its container */
+.field input[type="date"] {
+  -webkit-appearance: none;
+  appearance: none;
+  min-height: 39px;
 }
 
 .field input:focus,
@@ -2434,6 +2461,43 @@ button {
   outline: none;
   border-color: var(--accent);
   box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+/* Part Number / SKU row with Scan button */
+.sku-input-row {
+  display: flex;
+  align-items: stretch;
+  gap: 7px;
+  min-width: 0;
+}
+
+.sku-input-row input {
+  flex: 1;
+  min-width: 0;
+}
+
+.btn-scan {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 12px;
+  min-height: 38px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface-muted);
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 600;
+  transition: background var(--t-fast), border-color var(--t-fast), color var(--t-fast);
+  white-space: nowrap;
+}
+
+.btn-scan:hover {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent-text);
 }
 
 .form-section-box {
@@ -2466,12 +2530,100 @@ button {
 }
 
 .modal-footer {
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: flex-end;
   gap: 9px;
-  padding-top: 12px;
-  border-top: 1px solid var(--border-subtle);
+  padding: 13px 24px max(14px, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--border);
+  background: var(--surface-muted);
+}
+
+/* Barcode Scanner Overlay Modal */
+.scanner-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  background: rgba(8, 12, 18, 0.78);
+  backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.scanner-dialog {
+  width: min(440px, 100%);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: var(--shadow-lg);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.scanner-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  background: #0b0f14;
+  overflow: hidden;
+}
+
+.scanner-video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.scanner-reticle {
+  position: absolute;
+  inset: 22% 12%;
+  border: 2px solid rgba(255, 255, 255, 0.85);
+  border-radius: 12px;
+  box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.36);
+  pointer-events: none;
+}
+
+.scanner-line {
+  position: absolute;
+  left: 6%;
+  right: 6%;
+  top: 50%;
+  height: 2px;
+  background: #ef746a;
+  box-shadow: 0 0 8px rgba(239, 116, 106, 0.8);
+  animation: scanSweep 2.1s ease-in-out infinite;
+}
+
+@keyframes scanSweep {
+  0%, 100% { top: 20%; }
+  50% { top: 80%; }
+}
+
+.scanner-status {
+  padding: 12px 16px;
+  font-size: 13px;
+  color: var(--ink-secondary);
+  text-align: center;
+  line-height: 1.4;
+}
+
+.scanner-status.is-error {
+  color: var(--rust);
+}
+
+.scanner-status.is-success {
+  color: var(--emerald);
+  font-weight: 600;
+}
+
+.priority-low {
+  color: var(--slate);
+  background: var(--slate-soft);
 }
 
 /* Top-bar Stores button */
@@ -2550,6 +2702,10 @@ button {
 
 /* Stores Editor List */
 .stores-editor-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
   padding: 18px 24px;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -2941,6 +3097,29 @@ button {
 }
 
 @media (max-width: 680px) {
+  .modal-backdrop {
+    padding: 8px 8px max(8px, env(safe-area-inset-bottom));
+    align-items: flex-end;
+  }
+  .modal-dialog {
+    width: 100%;
+    max-height: calc(100vh - 16px);
+    max-height: calc(100dvh - 16px);
+    border-radius: 16px;
+  }
+  .modal-header {
+    padding: 14px 16px 12px;
+  }
+  .modal-scroll-body {
+    padding: 14px 16px 16px;
+  }
+  .modal-footer {
+    padding: 12px 16px max(12px, env(safe-area-inset-bottom));
+  }
+  .modal-footer:not(.modal-footer-split) button {
+    flex: 1;
+    height: 42px;
+  }
   .brand-sub {
     display: none;
   }
