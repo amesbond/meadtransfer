@@ -708,9 +708,16 @@
               updates.ship_date = body.shipDate;
               logs.push({ text: `Ship date updated to ${body.shipDate}.`, tag: 'Date' });
             }
-            if (body.targetDate && body.targetDate !== existing.targetDate) {
-              updates.target_date = body.targetDate;
-              logs.push({ text: `Target date updated to ${body.targetDate}.`, tag: 'Date' });
+            if ('targetDate' in body) {
+              const nextDate = body.targetDate ? String(body.targetDate).trim() : '';
+              const prevDate = existing.targetDate || '';
+              if (nextDate !== prevDate) {
+                updates.target_date = nextDate || null;
+                logs.push({
+                  text: nextDate ? `Target date updated to ${nextDate}.` : 'Due date set to No due date.',
+                  tag: 'Date'
+                });
+              }
             }
             if (typeof body.pinnedNote === 'string') {
               updates.pinned_note = body.pinnedNote;
@@ -985,7 +992,14 @@
           p.status = body.status;
         }
         if (body.shipDate && body.shipDate !== p.shipDate) { p.shipDate = body.shipDate; logs.push({ text: `Ship date updated to ${body.shipDate}.`, tag: 'Date' }); }
-        if (body.targetDate && body.targetDate !== p.targetDate) { p.targetDate = body.targetDate; logs.push({ text: `Target date updated to ${body.targetDate}.`, tag: 'Date' }); }
+        if ('targetDate' in body) {
+          const nextDate = body.targetDate ? String(body.targetDate).trim() : '';
+          const prevDate = p.targetDate || '';
+          if (nextDate !== prevDate) {
+            p.targetDate = nextDate;
+            logs.push({ text: nextDate ? `Target date updated to ${nextDate}.` : 'Due date set to No due date.', tag: 'Date' });
+          }
+        }
         if (typeof body.pinnedNote === 'string') p.pinnedNote = body.pinnedNote;
         logs.forEach((l) => p.notes.push({ id: uid('nt'), type: 'system', author: actor.name, authorColor: actor.color, store: actor.store, text: l.text, tag: l.tag, createdAt: now }));
         p.updatedAt = now; p.updatedBy = actor.name; db.version += 1; saveLocalDB();

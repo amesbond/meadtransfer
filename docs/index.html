@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="description" content="Relay is a real-time multi-user product location tracker across 6 retail stores, with origin, current, and target tracking, dates, and collaborative notes." />
   <title>Relay — 6-Store Product Transfer Tracker</title>
-  <link rel="stylesheet" href="./styles.css?v=20261226c" />
+  <link rel="stylesheet" href="./styles.css?v=20261227b" />
 </head>
 <body>
   <div class="app-shell">
@@ -354,8 +354,15 @@
               <input type="date" id="fShipDate" name="shipDate" />
             </div>
             <div class="field">
-              <label for="fTargetDate">Expected Target Date</label>
+              <div class="due-label-row">
+                <label for="fTargetDate">Due Date?</label>
+                <div class="due-toggle" role="group" aria-label="Has due date">
+                  <button type="button" class="due-toggle-btn active" id="fDueYesBtn" data-due-mode="yes">Yes</button>
+                  <button type="button" class="due-toggle-btn" id="fDueNoBtn" data-due-mode="no">No</button>
+                </div>
+              </div>
               <input type="date" id="fTargetDate" name="targetDate" />
+              <div class="due-none-pill hidden" id="fTargetDateNone">No due date</div>
             </div>
             <div class="field">
               <label for="fStatus">Status</label>
@@ -498,8 +505,8 @@
   <div class="toast-container" id="toastContainer" aria-live="polite" aria-atomic="true"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-  <script src="./config.js?v=20261227a"></script>
-  <script src="./supabase-adapter.js?v=20261227a"></script>
-  <script src="./app.js?v=20261227a"></script>
+  <script src="./config.js?v=20261227b"></script>
+  <script src="./supabase-adapter.js?v=20261227b"></script>
+  <script src="./app.js?v=20261227b"></script>
 </body>
 </html>

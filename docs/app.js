@@ -5,7 +5,13 @@
 (() => {
   'use strict';
 
-  const TODAY_REF = new Date('2026-12-25T14:00:00-08:00');
+  const TODAY_REF = new Date();
+  function localTodayISO(offsetDays = 0) {
+    const d = new Date();
+    d.setDate(d.getDate() + offsetDays);
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  }
   const STATUS_META = {
     pending:    { label: 'Pending',       dot: 'dot-pending' },
     dispatched: { label: 'Dispatched',    dot: 'dot-dispatched' },
@@ -116,7 +122,7 @@
     if (product.status === 'delivered') {
       return { text: 'Arrived at target', cls: 'ok' };
     }
-    if (!product.targetDate) return { text: 'No target date', cls: 'muted' };
+    if (!product.targetDate) return { text: 'No due date', cls: 'muted' };
     const [y, m, d] = product.targetDate.split('-').map(Number);
     const target = new Date(y, m - 1, d);
     const today = new Date(TODAY_REF.getFullYear(), TODAY_REF.getMonth(), TODAY_REF.getDate());
@@ -617,7 +623,9 @@
           <td>
             <div class="dates-stack">
               <span class="date-line"><span class="dt-lbl">Ship</span> ${esc(formatShortDate(p.shipDate))}</span>
-              <span class="date-line"><span class="dt-lbl">Due</span> ${esc(formatShortDate(p.targetDate))}</span>
+              ${p.targetDate
+                ? `<span class="date-line"><span class="dt-lbl">Due</span> ${esc(formatShortDate(p.targetDate))}</span>`
+                : `<span class="date-line"><span class="dt-lbl">Due</span> <span style="color:var(--ink-faint)">None</span></span>`}
               <span class="date-urgency ${urg.cls}">${esc(urg.text)}</span>
             </div>
           </td>
@@ -710,14 +718,14 @@
           </div>
 
           <div class="m-dates-row">
-            <span>Ship: <strong>${esc(formatShortDate(p.shipDate))}</strong> → Due: <strong>${esc(formatShortDate(p.targetDate))}</strong></span>
+            <span>Ship: <strong>${esc(formatShortDate(p.shipDate))}</strong>${p.targetDate ? ` → Due: <strong>${esc(formatShortDate(p.targetDate))}</strong>` : ''}</span>
             <span class="date-urgency ${urg.cls}">${esc(urg.text)}</span>
           </div>
 
           ${snippet ? `<div class="m-note-box">${esc(snippet)}</div>` : ''}
 
           <div class="m-card-actions">
-            <button class="btn-secondary btn-sm" data-action="open-notes">${userNotes.length} Notes</button>
+            <button class="btn-secondary btn-sm" data-action="open-notes">${userNotes.length} ${userNotes.length === 1 ? 'Note' : 'Notes'}</button>
             <button class="btn-primary btn-sm" data-action="open-detail">Update Location</button>
           </div>
         </article>`;
@@ -1119,7 +1127,7 @@
                   </div>
                   <div>${statusPillHTML(p.status)}</div>
                   <div class="board-card-foot">
-                    <span>Due ${esc(formatShortDate(p.targetDate))}</span>
+                    <span>${p.targetDate ? `Due ${esc(formatShortDate(p.targetDate))}` : 'No due date'}</span>
                     <select class="board-move-select" aria-label="Move ${esc(p.name)} to store" data-move-id="${esc(p.id)}">
                       ${state.stores.map((opt) => `<option value="${esc(opt.id)}" ${opt.id === p.currentLocation ? 'selected' : ''}>${esc(opt.code)}</option>`).join('')}
                     </select>
@@ -1337,8 +1345,15 @@
               <input type="date" id="dShipDate" value="${esc(p.shipDate || '')}" />
             </div>
             <div class="field">
-              <label for="dTargetDate">Expected Target Date</label>
-              <input type="date" id="dTargetDate" value="${esc(p.targetDate || '')}" />
+              <div class="due-label-row">
+                <label for="dTargetDate">Due Date?</label>
+                <div class="due-toggle" role="group" aria-label="Has due date">
+                  <button type="button" class="due-toggle-btn ${p.targetDate ? 'active' : ''}" id="dDueYesBtn">Yes</button>
+                  <button type="button" class="due-toggle-btn ${!p.targetDate ? 'active' : ''}" id="dDueNoBtn">No</button>
+                </div>
+              </div>
+              <input type="date" id="dTargetDate" class="${p.targetDate ? '' : 'hidden'}" value="${esc(p.targetDate || '')}" />
+              <div class="due-none-pill ${p.targetDate ? 'hidden' : ''}" id="dTargetDateNone">No due date</div>
             </div>
             <div class="field">
               <label for="dStatus">Transfer Status</label>
@@ -1467,6 +1482,23 @@
     $('#dTarget').addEventListener('change', (e) => patchField({ targetLocation: e.target.value }));
     $('#dShipDate').addEventListener('change', (e) => patchField({ shipDate: e.target.value }));
     $('#dTargetDate').addEventListener('change', (e) => patchField({ targetDate: e.target.value }));
+    $('#dDueYesBtn')?.addEventListener('click', () => {
+      const next = $('#dTargetDate').value || localTodayISO(2);
+      $('#dDueYesBtn').classList.add('active');
+      $('#dDueNoBtn').classList.remove('active');
+      $('#dTargetDate').classList.remove('hidden');
+      $('#dTargetDateNone').classList.add('hidden');
+      $('#dTargetDate').value = next;
+      patchField({ targetDate: next });
+    });
+    $('#dDueNoBtn')?.addEventListener('click', () => {
+      $('#dDueNoBtn').classList.add('active');
+      $('#dDueYesBtn').classList.remove('active');
+      $('#dTargetDate').classList.add('hidden');
+      $('#dTargetDateNone').classList.remove('hidden');
+      $('#dTargetDate').value = '';
+      patchField({ targetDate: '' });
+    });
     $('#dStatus').addEventListener('change', (e) => patchField({ status: e.target.value }));
     $('#dPriority').addEventListener('change', (e) => patchField({ priority: e.target.value }));
     $('#dQty').addEventListener('change', (e) => patchField({ quantity: Number(e.target.value) || 1 }));
@@ -1584,13 +1616,26 @@
   // ------------------------------------------------------------------
   // Create Transfer Modal
   // ------------------------------------------------------------------
+  function setModalDueMode(hasDue) {
+    const yesBtn = $('#fDueYesBtn');
+    const noBtn = $('#fDueNoBtn');
+    const input = $('#fTargetDate');
+    const noneEl = $('#fTargetDateNone');
+    if (yesBtn) yesBtn.classList.toggle('active', hasDue);
+    if (noBtn) noBtn.classList.toggle('active', !hasDue);
+    if (input) {
+      input.classList.toggle('hidden', !hasDue);
+      if (hasDue && !input.value) input.value = localTodayISO(2);
+      if (!hasDue) input.value = '';
+    }
+    if (noneEl) noneEl.classList.toggle('hidden', hasDue);
+  }
+
   function openTransferModal(defaults = {}) {
     const form = $('#transferForm');
     form.reset();
-    const today = '2026-12-25';
-    const due = new Date('2026-12-25T14:00:00-08:00');
-    due.setDate(due.getDate() + 2);
-    const dueStr = due.toISOString().slice(0, 10);
+    const today = localTodayISO(0);
+    const dueStr = localTodayISO(2);
 
     $('#fOrigin').value = defaults.originalLocation || state.user.store || state.stores[0]?.id || 'DTN';
     $('#fCurrent').value = defaults.currentLocation || $('#fOrigin').value;
@@ -1598,6 +1643,7 @@
     $('#fTarget').value = defaults.targetLocation || altTarget;
     $('#fShipDate').value = today;
     $('#fTargetDate').value = dueStr;
+    setModalDueMode(true);
     updateModalRoutePreview();
 
     $('#transferModalBackdrop').classList.remove('hidden');
@@ -2140,6 +2186,8 @@
       $(`#${id}`).addEventListener('change', updateModalRoutePreview);
     });
 
+    $('#fDueYesBtn')?.addEventListener('click', () => setModalDueMode(true));
+    $('#fDueNoBtn')?.addEventListener('click', () => setModalDueMode(false));
     $('#scanSkuModalBtn')?.addEventListener('click', () => openBarcodeScanner($('#fSku')));
     $('#closeScannerModal')?.addEventListener('click', closeBarcodeScanner);
     $('#cancelScannerBtn')?.addEventListener('click', closeBarcodeScanner);
@@ -2312,6 +2360,8 @@
   });
   const _origPresenceClick = document.getElementById('presenceTrigger');
   _origPresenceClick?.addEventListener('click', refreshCloudUI);
+  const _cd = document.getElementById('currentDateLabel');
+  if (_cd) _cd.textContent = TODAY_REF.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
   initTheme();
   bindEvents();
   refreshCloudUI();
