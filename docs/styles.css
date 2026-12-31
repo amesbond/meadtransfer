@@ -680,7 +680,7 @@ button {
    ===================================================================== */
 .metric-strip {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
@@ -1116,6 +1116,10 @@ button {
   background: var(--rust);
 }
 
+.route-rail-fill.is-other {
+  background: var(--amber);
+}
+
 .route-rail-node {
   position: absolute;
   top: 50%;
@@ -1136,6 +1140,11 @@ button {
 .route-rail-node.is-delayed {
   background: var(--rust);
   box-shadow: 0 0 0 1px var(--rust);
+}
+
+.route-rail-node.is-other {
+  background: var(--amber);
+  box-shadow: 0 0 0 1px var(--amber);
 }
 
 .route-subline {
@@ -1201,9 +1210,9 @@ button {
   border-color: var(--rust-border);
 }
 .status-pending {
-  color: var(--slate);
-  background: var(--slate-soft);
-  border-color: var(--slate-border);
+  color: var(--amber);
+  background: var(--amber-soft);
+  border-color: var(--amber-border);
 }
 
 /* Dates Cell */
@@ -1510,6 +1519,7 @@ button {
   display: inline-block;
 }
 .legend-active { background: var(--accent); }
+.legend-other { background: var(--amber); }
 .legend-delayed { background: var(--rust); }
 .legend-delivered { background: var(--emerald); opacity: 0.7; }
 
@@ -2458,6 +2468,7 @@ button {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
+  align-items: end;
 }
 
 .form-grid-3 {
@@ -3156,15 +3167,6 @@ button {
    Responsive Breakpoints
    ===================================================================== */
 @media (max-width: 1180px) {
-  .metric-strip {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  .metric-cell:nth-child(3) {
-    border-right: 0;
-  }
-  .metric-cell:nth-child(-n+3) {
-    border-bottom: 1px solid var(--border-subtle);
-  }
   .map-layout {
     grid-template-columns: 1fr;
   }

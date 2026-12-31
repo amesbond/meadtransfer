@@ -12,12 +12,16 @@
     const pad = (n) => String(n).padStart(2, '0');
     return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
   }
+  function normalizeStatus(status) {
+    if (status === 'delivered') return 'delivered';
+    if (status === 'pending' || status === 'delayed') return 'pending';
+    return 'in_transit';
+  }
+
   const STATUS_META = {
-    pending:    { label: 'Pending',       dot: 'dot-pending' },
-    dispatched: { label: 'Dispatched',    dot: 'dot-dispatched' },
-    in_transit: { label: 'In Transit',    dot: 'dot-transit' },
-    delayed:    { label: 'Delayed / Hold',dot: 'dot-delayed' },
-    delivered:  { label: 'Delivered',     dot: 'dot-delivered' }
+    in_transit: { label: 'On the way', dot: 'dot-transit' },
+    pending:    { label: 'Other',      dot: 'dot-dispatched' },
+    delivered:  { label: 'Arrived',    dot: 'dot-delivered' }
   };
 
   const NOTE_TAGS = ['Transfer Ready', 'Condition', 'Delay', 'Customer Hold', 'Verified'];
@@ -52,7 +56,7 @@
       origin: 'all',
       current: 'all',
       target: 'all',
-      status: 'all',
+      status: 'active',
       sort: 'updated_desc'
     },
     selectedProductId: null,
@@ -102,7 +106,7 @@
   }
 
   function getDateUrgency(product) {
-    if (product.status === 'delivered') {
+    if (normalizeStatus(product.status) === 'delivered') {
       return { text: 'Arrived at target', cls: 'ok' };
     }
     if (!product.targetDate) return { text: 'No due date', cls: 'muted' };
@@ -378,7 +382,11 @@
       if (origin !== 'all' && p.originalLocation !== origin) return false;
       if (current !== 'all' && p.currentLocation !== current) return false;
       if (target !== 'all' && p.targetLocation !== target) return false;
-      if (status !== 'all' && p.status !== status) return false;
+      if (status === 'active') {
+        if (normalizeStatus(p.status) === 'delivered') return false;
+      } else if (status !== 'all' && normalizeStatus(p.status) !== status) {
+        return false;
+      }
       if (q) {
         const hay = [
           p.name, p.sku, p.pinnedNote, p.updatedBy,
@@ -418,7 +426,7 @@
     if (state.filters.origin !== 'all') n++;
     if (state.filters.current !== 'all') n++;
     if (state.filters.target !== 'all') n++;
-    if (state.filters.status !== 'all') n++;
+    if (state.filters.status !== 'active') n++;
     if (state.filters.search.trim()) n++;
     return n;
   }
@@ -465,23 +473,23 @@
 
   function renderMetrics() {
     const all = state.products;
-    const totalUnits = all.reduce((sum, p) => sum + (Number(p.quantity) || 0), 0);
-    const count = (st) => all.filter((p) => p.status === st).length;
-    const overdue = all.filter((p) => {
-      if (p.status === 'delivered' || !p.targetDate) return false;
+    const activeItems = all.filter((p) => normalizeStatus(p.status) !== 'delivered');
+    const activeUnits = activeItems.reduce((sum, p) => sum + (Number(p.quantity) || 0), 0);
+    const count = (st) => all.filter((p) => normalizeStatus(p.status) === st).length;
+    const overdue = activeItems.filter((p) => {
+      if (!p.targetDate) return false;
       const [y, m, d] = p.targetDate.split('-').map(Number);
       const t = new Date(y, m - 1, d);
       const today = new Date(TODAY_REF.getFullYear(), TODAY_REF.getMonth(), TODAY_REF.getDate());
       return t < today;
     }).length;
 
-    $('#statTotal').textContent = all.length;
-    $('#statUnits').textContent = `${totalUnits} total qty`;
+    $('#statActive').textContent = activeItems.length;
+    $('#statUnits').textContent = overdue > 0 ? `${activeUnits} qty · ${overdue} past due` : `${activeUnits} active qty`;
     $('#statTransit').textContent = count('in_transit');
-    $('#statDelayed').textContent = count('delayed');
-    $('#statOverdue').textContent = overdue > 0 ? `${overdue} past target date` : 'all on schedule';
-    $('#statDispatched').textContent = count('dispatched');
     $('#statPending').textContent = count('pending');
+    const overdueEl = $('#statOverdue');
+    if (overdueEl) overdueEl.textContent = 'hold or special status';
     $('#statDelivered').textContent = count('delivered');
 
     $$('.metric-cell').forEach((cell) => {
@@ -509,10 +517,11 @@
     if (p.currentLocation === p.targetLocation) pos = 100;
     else if (p.currentLocation === p.originalLocation) pos = 0;
 
-    const railCls = p.status === 'delivered' || pos === 100
+    const st = normalizeStatus(p.status);
+    const railCls = st === 'delivered' || pos === 100
       ? 'is-delivered'
-      : p.status === 'delayed'
-        ? 'is-delayed'
+      : st === 'pending'
+        ? 'is-other'
         : '';
 
     const currDesc = pos === 100
@@ -542,8 +551,9 @@
   }
 
   function statusPillHTML(status) {
-    const meta = STATUS_META[status] || STATUS_META.pending;
-    return `<span class="status-pill status-${esc(status)}"><i class="dot ${meta.dot}"></i>${esc(meta.label)}</span>`;
+    const st = normalizeStatus(status);
+    const meta = STATUS_META[st] || STATUS_META.in_transit;
+    return `<span class="status-pill status-${esc(st)}"><i class="dot ${meta.dot}"></i>${esc(meta.label)}</span>`;
   }
 
   // ------------------------------------------------------------------
@@ -651,7 +661,8 @@
       const snippet = p.pinnedNote || (userNotes[userNotes.length - 1]?.text || '');
       const flashCls = state.flashingIds.has(p.id) ? 'row-flash' : '';
       const pos = p.currentLocation === p.targetLocation ? 100 : p.currentLocation === p.originalLocation ? 0 : 50;
-      const railCls = pos === 100 || p.status === 'delivered' ? 'is-delivered' : p.status === 'delayed' ? 'is-delayed' : '';
+      const st = normalizeStatus(p.status);
+      const railCls = pos === 100 || st === 'delivered' ? 'is-delivered' : st === 'pending' ? 'is-other' : '';
 
       return `
         <article class="m-card ${flashCls}" data-product-id="${esc(p.id)}">
@@ -719,8 +730,8 @@
 
     const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
     const accent = isDark ? '#63a4de' : '#1b4d7a';
+    const amber = isDark ? '#f0b35c' : '#b45309';
     const emerald = isDark ? '#44c484' : '#157347';
-    const rust = isDark ? '#ef746a' : '#b42318';
     const surface = isDark ? '#171b22' : '#ffffff';
     const ink = isDark ? '#eef1f5' : '#14181f';
     const muted = isDark ? '#8a93a3' : '#6c7380';
@@ -737,20 +748,21 @@
           from: p.originalLocation,
           to: p.targetLocation,
           items: [],
-          hasDelayed: false,
+          hasOther: false,
           hasActive: false,
           allDelivered: true
         });
       }
       const lane = lanes.get(key);
+      const st = normalizeStatus(p.status);
       lane.items.push(p);
-      if (p.status === 'delayed') lane.hasDelayed = true;
-      if (p.status === 'in_transit' || p.status === 'dispatched') lane.hasActive = true;
-      if (p.status !== 'delivered') lane.allDelivered = false;
+      if (st === 'pending') lane.hasOther = true;
+      if (st === 'in_transit') lane.hasActive = true;
+      if (st !== 'delivered') lane.allDelivered = false;
     }
 
     const storeCountOnHand = (id) => state.products.filter((p) => p.currentLocation === id).length;
-    const storeCountInbound = (id) => state.products.filter((p) => p.targetLocation === id && p.currentLocation !== id && p.status !== 'delivered').length;
+    const storeCountInbound = (id) => state.products.filter((p) => p.targetLocation === id && p.currentLocation !== id && normalizeStatus(p.status) !== 'delivered').length;
 
     // Curved bay silhouette + architectural rings for tasteful spatial context
     let markup = `
@@ -758,8 +770,8 @@
         <marker id="arrowAccent" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
           <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="${accent}" />
         </marker>
-        <marker id="arrowRust" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-          <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="${rust}" />
+        <marker id="arrowAmber" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="${amber}" />
         </marker>
         <marker id="arrowEmerald" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
           <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="${emerald}" />
@@ -814,8 +826,8 @@
       const isStoreSelected = state.mapSelection.type === 'store' && (lane.from === state.mapSelection.id || lane.to === state.mapSelection.id);
       const dim = state.mapSelection.type !== 'network' && !isSelected && !isStoreSelected;
 
-      const stroke = lane.hasDelayed ? rust : lane.allDelivered ? emerald : accent;
-      const marker = lane.hasDelayed ? 'url(#arrowRust)' : lane.allDelivered ? 'url(#arrowEmerald)' : 'url(#arrowAccent)';
+      const stroke = lane.hasOther ? amber : lane.allDelivered ? emerald : accent;
+      const marker = lane.hasOther ? 'url(#arrowAmber)' : lane.allDelivered ? 'url(#arrowEmerald)' : 'url(#arrowAccent)';
       const width = isSelected ? 4 : Math.min(3.6, 1.8 + lane.items.length * 0.55);
       const midX = 0.25 * startX + 0.5 * cx + 0.25 * endX;
       const midY = 0.25 * startY + 0.5 * cy + 0.25 * endY;
@@ -898,8 +910,8 @@
     if (sel.type === 'store') {
       const store = getStore(sel.id);
       const here = state.products.filter((p) => p.currentLocation === store.id);
-      const inbound = state.products.filter((p) => p.targetLocation === store.id && p.currentLocation !== store.id && p.status !== 'delivered');
-      const outbound = state.products.filter((p) => p.originalLocation === store.id && p.currentLocation !== store.id && p.status !== 'delivered');
+      const inbound = state.products.filter((p) => p.targetLocation === store.id && p.currentLocation !== store.id && normalizeStatus(p.status) !== 'delivered');
+      const outbound = state.products.filter((p) => p.originalLocation === store.id && p.currentLocation !== store.id && normalizeStatus(p.status) !== 'delivered');
 
       panel.innerHTML = `
         <div class="inspector-head">
@@ -975,7 +987,7 @@
         renderStoreDirectory();
       });
     } else {
-      const active = state.products.filter((p) => p.status !== 'delivered');
+      const active = state.products.filter((p) => normalizeStatus(p.status) !== 'delivered');
       panel.innerHTML = `
         <div class="inspector-head">
           <div>
@@ -985,8 +997,8 @@
         </div>
         <div class="inspector-stats">
           <div class="inspector-stat-box"><strong>${state.stores.length}</strong><span>Stores</span></div>
-          <div class="inspector-stat-box"><strong>${state.products.filter((p) => p.status === 'in_transit').length}</strong><span>Moving</span></div>
-          <div class="inspector-stat-box"><strong>${state.products.filter((p) => p.status === 'delayed').length}</strong><span>Delayed</span></div>
+          <div class="inspector-stat-box"><strong>${state.products.filter((p) => normalizeStatus(p.status) === 'in_transit').length}</strong><span>On the way</span></div>
+          <div class="inspector-stat-box"><strong>${state.products.filter((p) => normalizeStatus(p.status) === 'pending').length}</strong><span>Other</span></div>
         </div>
         <div style="font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:var(--ink-muted)">Needs Attention &amp; Active</div>
         <div class="inspector-list">
@@ -1011,7 +1023,7 @@
     if (!grid) return;
     grid.innerHTML = state.stores.map((s) => {
       const onHand = state.products.filter((p) => p.currentLocation === s.id).length;
-      const inbound = state.products.filter((p) => p.targetLocation === s.id && p.currentLocation !== s.id && p.status !== 'delivered').length;
+      const inbound = state.products.filter((p) => p.targetLocation === s.id && p.currentLocation !== s.id && normalizeStatus(p.status) !== 'delivered').length;
       const units = state.products.filter((p) => p.currentLocation === s.id).reduce((sum, p) => sum + (Number(p.quantity) || 0), 0);
       const pct = Math.min(100, Math.round((units / Math.max(1, s.capacity)) * 100));
       const isActive = state.mapSelection.type === 'store' && state.mapSelection.id === s.id;
@@ -1336,11 +1348,9 @@
             <div class="field">
               <label for="dStatus">Transfer Status</label>
               <select id="dStatus">
-                <option value="pending" ${p.status === 'pending' ? 'selected' : ''}>Pending</option>
-                <option value="dispatched" ${p.status === 'dispatched' ? 'selected' : ''}>Dispatched</option>
-                <option value="in_transit" ${p.status === 'in_transit' ? 'selected' : ''}>In Transit</option>
-                <option value="delayed" ${p.status === 'delayed' ? 'selected' : ''}>Delayed / Hold</option>
-                <option value="delivered" ${p.status === 'delivered' ? 'selected' : ''}>Delivered</option>
+                <option value="in_transit" ${normalizeStatus(p.status) === 'in_transit' ? 'selected' : ''}>On the way</option>
+                <option value="delivered" ${normalizeStatus(p.status) === 'delivered' ? 'selected' : ''}>Arrived</option>
+                <option value="pending" ${normalizeStatus(p.status) === 'pending' ? 'selected' : ''}>Other</option>
               </select>
             </div>
             <div class="field">
@@ -1656,6 +1666,7 @@
     $('#fTarget').value = defaults.targetLocation || altTarget;
     $('#fShipDate').value = today;
     $('#fTargetDate').value = dueStr;
+    $('#fStatus').value = defaults.status || 'in_transit';
     setModalDueMode(true);
     updateModalRoutePreview();
 
@@ -2123,7 +2134,7 @@
     $$('.metric-cell').forEach((cell) => {
       cell.addEventListener('click', () => {
         const next = cell.dataset.statusFilter;
-        state.filters.status = state.filters.status === next && next !== 'all' ? 'all' : next;
+        state.filters.status = state.filters.status === next && next !== 'active' ? 'active' : next;
         $('#filterStatus').value = state.filters.status;
         renderAll();
       });
@@ -2141,12 +2152,12 @@
     $('#sortBy').addEventListener('change', (e) => { state.filters.sort = e.target.value; renderAll(); });
 
     const resetFilters = () => {
-      state.filters = { search: '', origin: 'all', current: 'all', target: 'all', status: 'all', sort: 'updated_desc' };
+      state.filters = { search: '', origin: 'all', current: 'all', target: 'all', status: 'active', sort: 'updated_desc' };
       $('#searchInput').value = '';
       $('#filterOrigin').value = 'all';
       $('#filterCurrent').value = 'all';
       $('#filterTarget').value = 'all';
-      $('#filterStatus').value = 'all';
+      $('#filterStatus').value = 'active';
       $('#sortBy').value = 'updated_desc';
       renderAll();
     };

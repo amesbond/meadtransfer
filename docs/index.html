@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="description" content="Relay is a real-time multi-user product location tracker across 6 retail stores, with origin, current, and target tracking, dates, and collaborative notes." />
   <title>Relay — 6-Store Product Transfer Tracker</title>
-  <link rel="stylesheet" href="./styles.css?v=20261230b" />
+  <link rel="stylesheet" href="./styles.css?v=20261230c" />
 </head>
 <body>
   <div class="app-shell">
@@ -111,35 +111,25 @@
 
       <!-- Architectural Hairline Metric Strip -->
       <section class="metric-strip" id="metricStrip" aria-label="Transfer summary counts">
-        <button class="metric-cell active" data-status-filter="all" id="metricAll">
-          <span class="metric-label">Total Tracked</span>
-          <span class="metric-value" id="statTotal">0</span>
-          <span class="metric-hint" id="statUnits">0 units</span>
+        <button class="metric-cell active" data-status-filter="active" id="metricActive">
+          <span class="metric-label">Active</span>
+          <span class="metric-value" id="statActive">0</span>
+          <span class="metric-hint" id="statUnits">0 total qty</span>
         </button>
         <button class="metric-cell" data-status-filter="in_transit" id="metricTransit">
-          <span class="metric-label"><i class="dot dot-transit"></i>In Transit</span>
+          <span class="metric-label"><i class="dot dot-transit"></i>On the way</span>
           <span class="metric-value" id="statTransit">0</span>
           <span class="metric-hint">moving between stores</span>
         </button>
-        <button class="metric-cell" data-status-filter="delayed" id="metricDelayed">
-          <span class="metric-label"><i class="dot dot-delayed"></i>Delayed / Hold</span>
-          <span class="metric-value" id="statDelayed">0</span>
-          <span class="metric-hint" id="statOverdue">needs attention</span>
-        </button>
-        <button class="metric-cell" data-status-filter="dispatched" id="metricDispatched">
-          <span class="metric-label"><i class="dot dot-dispatched"></i>Dispatched</span>
-          <span class="metric-value" id="statDispatched">0</span>
-          <span class="metric-hint">queued for courier</span>
-        </button>
         <button class="metric-cell" data-status-filter="pending" id="metricPending">
-          <span class="metric-label"><i class="dot dot-pending"></i>Pending</span>
+          <span class="metric-label"><i class="dot dot-dispatched"></i>Other</span>
           <span class="metric-value" id="statPending">0</span>
-          <span class="metric-hint">awaiting pickup</span>
+          <span class="metric-hint" id="statOverdue">hold or special status</span>
         </button>
         <button class="metric-cell" data-status-filter="delivered" id="metricDelivered">
-          <span class="metric-label"><i class="dot dot-delivered"></i>At Target</span>
+          <span class="metric-label"><i class="dot dot-delivered"></i>Arrived</span>
           <span class="metric-value" id="statDelivered">0</span>
-          <span class="metric-hint">completed transfers</span>
+          <span class="metric-hint">hidden from home view</span>
         </button>
       </section>
 
@@ -179,12 +169,11 @@
           <div class="select-wrap">
             <label for="filterStatus">Status</label>
             <select id="filterStatus">
-              <option value="all">Any status</option>
-              <option value="pending">Pending</option>
-              <option value="dispatched">Dispatched</option>
-              <option value="in_transit">In Transit</option>
-              <option value="delayed">Delayed / Hold</option>
-              <option value="delivered">Delivered</option>
+              <option value="active" selected>On the way &amp; Other</option>
+              <option value="in_transit">On the way</option>
+              <option value="pending">Other</option>
+              <option value="delivered">Arrived</option>
+              <option value="all">All statuses</option>
             </select>
           </div>
           <div class="select-wrap">
@@ -251,9 +240,9 @@
                 <p>Click any store node or route corridor to inspect shipments moving between locations.</p>
               </div>
               <div class="map-legend">
-                <span><i class="legend-line legend-active"></i>In transit</span>
-                <span><i class="legend-line legend-delayed"></i>Delayed</span>
-                <span><i class="legend-line legend-delivered"></i>Completed</span>
+                <span><i class="legend-line legend-active"></i>On the way</span>
+                <span><i class="legend-line legend-other"></i>Other</span>
+                <span><i class="legend-line legend-delivered"></i>Arrived</span>
               </div>
             </div>
             <div class="map-stage" id="mapStage">
@@ -367,11 +356,9 @@
             <div class="field">
               <label for="fStatus">Status</label>
               <select id="fStatus" name="status">
-                <option value="pending">Pending</option>
-                <option value="dispatched">Dispatched</option>
-                <option value="in_transit" selected>In Transit</option>
-                <option value="delayed">Delayed / Hold</option>
-                <option value="delivered">Delivered</option>
+                <option value="in_transit" selected>On the way</option>
+                <option value="delivered">Arrived</option>
+                <option value="pending">Other</option>
               </select>
             </div>
             <div class="field">
@@ -482,8 +469,8 @@
   <div class="toast-container" id="toastContainer" aria-live="polite" aria-atomic="true"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-  <script src="./config.js?v=20261230b"></script>
-  <script src="./supabase-adapter.js?v=20261230b"></script>
-  <script src="./app.js?v=20261230b"></script>
+  <script src="./config.js?v=20261230c"></script>
+  <script src="./supabase-adapter.js?v=20261230c"></script>
+  <script src="./app.js?v=20261230c"></script>
 </body>
 </html>

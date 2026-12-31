@@ -207,7 +207,13 @@
   }
 
   function statusLabel(st) {
-    return ({ pending: 'Pending', dispatched: 'Dispatched', in_transit: 'In Transit', delayed: 'Delayed', delivered: 'Delivered' })[st] || st;
+    return ({
+      in_transit: 'On the way',
+      dispatched: 'On the way',
+      delivered: 'Arrived',
+      pending: 'Other',
+      delayed: 'Other'
+    })[st] || st;
   }
 
   function mockResponse(status, data) {
@@ -296,7 +302,7 @@
       originalLocation: r.original_location,
       currentLocation: r.current_location,
       targetLocation: r.target_location,
-      status: r.status || 'pending',
+      status: r.status || 'in_transit',
       priority: r.priority || 'normal',
       shipDate: r.ship_date || '',
       targetDate: r.target_date || '',
@@ -577,7 +583,7 @@
             original_location: orig,
             current_location: curr,
             target_location: targ,
-            status: body.status || 'pending',
+            status: body.status || 'in_transit',
             priority: body.priority || 'normal',
             ship_date: body.shipDate || null,
             target_date: body.targetDate || null,
@@ -695,13 +701,13 @@
                 tag: arrived ? 'Delivered' : 'Location'
               });
               if (arrived && !body.status) updates.status = 'delivered';
-              else if (!arrived && (existing.status === 'delivered' || existing.status === 'pending') && !body.status) updates.status = 'in_transit';
+              else if (!arrived && existing.status === 'delivered' && !body.status) updates.status = 'in_transit';
             }
             if (body.status && body.status !== existing.status) {
               updates.status = body.status;
               logs.push({
                 text: `Status changed: ${statusLabel(existing.status)} → ${statusLabel(body.status)}.`,
-                tag: body.status === 'delivered' ? 'Delivered' : body.status === 'delayed' ? 'Delay' : 'Status'
+                tag: body.status === 'delivered' ? 'Arrived' : (body.status === 'pending' || body.status === 'delayed') ? 'Other' : 'Status'
               });
             }
             if (body.shipDate && body.shipDate !== existing.shipDate) {
@@ -927,7 +933,7 @@
         sku: String(body.sku || '').trim().toUpperCase(),
         name, category: String(body.category || '').trim(), quantity: qty, unit,
         originalLocation: orig, currentLocation: curr, targetLocation: targ,
-        status: body.status || 'pending', priority: body.priority || 'normal',
+        status: body.status || 'in_transit', priority: body.priority || 'normal',
         shipDate: body.shipDate || '', targetDate: body.targetDate || '',
         pinnedNote: String(body.pinnedNote || '').trim(),
         createdAt: now, updatedAt: now, updatedBy: actor.name,
@@ -991,10 +997,10 @@
           logs.push({ text: arrived ? `Arrived at target location ${getStoreName(p.currentLocation)} (from ${getStoreName(prev)}).` : `Moved current location: ${getStoreName(prev)} → ${getStoreName(p.currentLocation)}.`, tag: arrived ? 'Delivered' : 'Location' });
           summary = `${actor.name} moved ${p.name} to ${getStoreName(p.currentLocation)}`;
           if (arrived && !body.status) p.status = 'delivered';
-          else if (!arrived && (p.status === 'delivered' || p.status === 'pending') && !body.status) p.status = 'in_transit';
+          else if (!arrived && p.status === 'delivered' && !body.status) p.status = 'in_transit';
         }
         if (body.status && body.status !== p.status) {
-          logs.push({ text: `Status changed: ${statusLabel(p.status)} → ${statusLabel(body.status)}.`, tag: body.status === 'delivered' ? 'Delivered' : body.status === 'delayed' ? 'Delay' : 'Status' });
+          logs.push({ text: `Status changed: ${statusLabel(p.status)} → ${statusLabel(body.status)}.`, tag: body.status === 'delivered' ? 'Arrived' : (body.status === 'pending' || body.status === 'delayed') ? 'Other' : 'Status' });
           p.status = body.status;
         }
         if (body.shipDate && body.shipDate !== p.shipDate) { p.shipDate = body.shipDate; logs.push({ text: `Ship date updated to ${body.shipDate}.`, tag: 'Date' }); }
