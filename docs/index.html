@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="description" content="Relay is a real-time multi-user product location tracker across 6 retail stores, with origin, current, and target tracking, dates, and collaborative notes." />
   <title>Relay — 6-Store Product Transfer Tracker</title>
-  <link rel="stylesheet" href="./styles.css?v=20261227b" />
+  <link rel="stylesheet" href="./styles.css?v=20261230a" />
 </head>
 <body>
   <div class="app-shell">
@@ -45,7 +45,7 @@
         </div>
 
         <div class="topbar-right">
-          <button class="presence-trigger" id="presenceTrigger" title="Live collaborators & your profile" aria-label="Active collaborators and profile">
+          <button class="presence-trigger" id="presenceTrigger" title="Live sync status" aria-label="Live sync status">
             <span class="sync-indicator" id="syncIndicator">
               <span class="sync-dot"></span>
               <span class="sync-label" id="syncLabel">Live</span>
@@ -399,40 +399,14 @@
     </div>
   </div>
 
-  <!-- Presence & Profile Popover -->
-  <div class="popover hidden" id="presencePopover" role="dialog" aria-label="Collaborators and user profile">
+  <!-- Live Sync & Connection Popover -->
+  <div class="popover hidden" id="presencePopover" role="dialog" aria-label="Live sync status">
     <div class="popover-section">
       <div class="popover-head">
-        <h3>Online Now</h3>
+        <h3>Live Sync</h3>
         <span class="badge-live" id="onlineCountBadge">1 active</span>
       </div>
       <div class="online-list" id="onlineUsersList"></div>
-    </div>
-    <div class="popover-divider"></div>
-    <div class="popover-section">
-      <h3 class="mb-sm">Your Profile</h3>
-      <p class="popover-hint">Syncs live across all connected devices when Supabase is configured, or across browser tabs in Local Demo Mode.</p>
-      <form id="profileForm" class="profile-form">
-        <div class="field">
-          <label for="pName">Display Name</label>
-          <input type="text" id="pName" maxlength="40" required />
-        </div>
-        <div class="form-grid-2">
-          <div class="field">
-            <label for="pRole">Role</label>
-            <input type="text" id="pRole" maxlength="30" placeholder="Store Lead" />
-          </div>
-          <div class="field">
-            <label for="pStore">Home Store</label>
-            <select id="pStore"></select>
-          </div>
-        </div>
-        <div class="field">
-          <label>Avatar Accent</label>
-          <div class="color-swatches" id="profileColorSwatches"></div>
-        </div>
-        <button type="submit" class="btn-primary btn-full">Save Profile</button>
-      </form>
     </div>
     <div class="popover-divider"></div>
     <div class="popover-section">
@@ -440,16 +414,19 @@
         <h3>Cloud Sync (Supabase)</h3>
         <span class="badge-live" id="cloudModeBadge">Local Demo</span>
       </div>
-      <p class="popover-hint" id="cloudModeHint">Add your Supabase URL &amp; anon key in <code>docs/config.js</code> or test them right here.</p>
-      <div style="display:flex;flex-direction:column;gap:7px;">
-        <input type="url" id="sbUrlInput" placeholder="https://xxxx.supabase.co" style="width:100%;padding:7px 9px;border:1px solid var(--border);border-radius:8px;background:var(--surface);font-size:12px;" />
-        <input type="password" id="sbKeyInput" placeholder="Supabase anon / publishable key" style="width:100%;padding:7px 9px;border:1px solid var(--border);border-radius:8px;background:var(--surface);font-size:12px;" />
-        <div style="display:flex;gap:6px;">
-          <button type="button" class="btn-secondary btn-sm" id="sbConnectBtn" style="flex:1;">Connect</button>
-          <button type="button" class="btn-ghost btn-sm" id="sbClearBtn" style="display:none;">Disconnect</button>
-          <button type="button" class="btn-ghost btn-sm" id="resetDemoBtn" style="display:none;">Reset Demo</button>
+      <p class="popover-hint" id="cloudModeHint" style="margin-bottom:8px;">Connected and syncing live across all devices.</p>
+      <details id="cloudManualDetails">
+        <summary style="font-size:12px;font-weight:600;color:var(--ink-secondary);cursor:pointer;user-select:none;">Connection settings</summary>
+        <div style="display:flex;flex-direction:column;gap:7px;margin-top:8px;">
+          <input type="url" id="sbUrlInput" placeholder="https://xxxx.supabase.co" style="width:100%;padding:7px 9px;border:1px solid var(--border);border-radius:8px;background:var(--surface);font-size:12px;" />
+          <input type="password" id="sbKeyInput" placeholder="Supabase anon / publishable key" style="width:100%;padding:7px 9px;border:1px solid var(--border);border-radius:8px;background:var(--surface);font-size:12px;" />
+          <div style="display:flex;gap:6px;">
+            <button type="button" class="btn-secondary btn-sm" id="sbConnectBtn" style="flex:1;">Connect</button>
+            <button type="button" class="btn-ghost btn-sm" id="sbClearBtn" style="display:none;">Disconnect</button>
+            <button type="button" class="btn-ghost btn-sm" id="resetDemoBtn" style="display:none;">Reset Demo</button>
+          </div>
         </div>
-      </div>
+      </details>
     </div>
   </div>
 
@@ -505,8 +482,8 @@
   <div class="toast-container" id="toastContainer" aria-live="polite" aria-atomic="true"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-  <script src="./config.js?v=20261227b"></script>
-  <script src="./supabase-adapter.js?v=20261227b"></script>
-  <script src="./app.js?v=20261227b"></script>
+  <script src="./config.js?v=20261230a"></script>
+  <script src="./supabase-adapter.js?v=20261230a"></script>
+  <script src="./app.js?v=20261230a"></script>
 </body>
 </html>

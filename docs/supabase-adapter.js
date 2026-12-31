@@ -557,7 +557,7 @@
         if (method === 'POST' && path === '/api/products') {
           const name = String(body.name || '').trim();
           if (!name) return mockResponse(400, { error: 'Product name is required.' });
-          const actor = body.actor || { name: 'Team Member', color: '#1B4D7A', store: 'DTN' };
+          const actor = body.actor || { name: "Mead's Team", color: '#1B4D7A', store: '' };
           const id = uid('prd');
           const orig = isValidStore(body.originalLocation) ? body.originalLocation : latestCache.stores[0].id;
           const targ = isValidStore(body.targetLocation) ? body.targetLocation : latestCache.stores[1].id;
@@ -631,7 +631,7 @@
           if (method === 'POST' && sub === '/notes') {
             const text = String(body.text || '').trim();
             if (!text) return mockResponse(400, { error: 'Note text is required.' });
-            const actor = body.actor || { name: 'Team Member', color: '#1B4D7A', store: 'DTN' };
+            const actor = body.actor || { name: "Mead's Team", color: '#1B4D7A', store: '' };
             const nid = uid('nt');
             markLocal(nid);
             markLocal(productId);
@@ -667,7 +667,7 @@
           }
 
           if (method === 'PATCH' && sub === '') {
-            const actor = body.actor || { name: 'Team Member', color: '#1B4D7A', store: 'DTN' };
+            const actor = body.actor || { name: "Mead's Team", color: '#1B4D7A', store: '' };
             const updates = { updated_at: now, updated_by: actor.name };
             const logs = [];
 
@@ -916,7 +916,7 @@
     if (method === 'POST' && path === '/api/products') {
       const name = String(body.name || '').trim();
       if (!name) return mockResponse(400, { error: 'Product name is required.' });
-      const actor = body.actor || { name: 'Team Member', color: '#1B4D7A', store: 'DTN' };
+      const actor = body.actor || { name: "Mead's Team", color: '#1B4D7A', store: '' };
       const orig = isValidStore(body.originalLocation) ? body.originalLocation : db.stores[0].id;
       const targ = isValidStore(body.targetLocation) ? body.targetLocation : db.stores[1].id;
       const curr = isValidStore(body.currentLocation) ? body.currentLocation : orig;
@@ -948,7 +948,7 @@
       if (method === 'POST' && sub === '/notes') {
         const text = String(body.text || '').trim();
         if (!text) return mockResponse(400, { error: 'Note text is required.' });
-        const actor = body.actor || { name: 'Team Member', color: '#1B4D7A', store: 'DTN' };
+        const actor = body.actor || { name: "Mead's Team", color: '#1B4D7A', store: '' };
         const note = { id: uid('nt'), type: 'note', author: actor.name, authorColor: actor.color, store: body.store || actor.store, text, tag: body.tag || 'Note', createdAt: now };
         p.notes.push(note); p.updatedAt = now; p.updatedBy = actor.name; db.version += 1; saveLocalDB();
         broadcastAll('product_updated', { version: db.version, product: p, actor: actor.name, actorColor: actor.color, clientId: body.clientId, summary: `${actor.name} added a note on ${p.name}` });
@@ -963,7 +963,7 @@
         return mockResponse(200, { version: db.version, product: p });
       }
       if (method === 'PATCH' && sub === '') {
-        const actor = body.actor || { name: 'Team Member', color: '#1B4D7A', store: 'DTN' };
+        const actor = body.actor || { name: "Mead's Team", color: '#1B4D7A', store: '' };
         const logs = [];
         let summary = `${actor.name} updated ${p.name}`;
         if (body.quantity !== undefined) p.quantity = Math.max(1, Math.round(Number(body.quantity) || 1));

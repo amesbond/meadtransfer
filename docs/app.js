@@ -22,36 +22,19 @@
 
   const NOTE_TAGS = ['Transfer Ready', 'Condition', 'Delay', 'Customer Hold', 'Verified'];
 
-  const AVATAR_COLORS = ['#1B4D7A', '#2F6F5E', '#8C5A2B', '#9A3D4B', '#3D5A80', '#5B6270'];
-  const DEFAULT_NAMES = ['Jordan Ellis', 'Elena Morales', 'Marcus Chen', 'Priya Nair', 'Devon Brooks', 'Hannah Sato'];
+  // ------------------------------------------------------------------
+  // Single Shared Account (all devices share one account; no login needed)
+  // ------------------------------------------------------------------
+  const SHARED_USER = {
+    id: 'shared_meads_team',
+    name: "Mead's Team",
+    role: 'Shared Account',
+    store: '',
+    color: '#1B4D7A'
+  };
 
-  // ------------------------------------------------------------------
-  // Per-tab User Identity (sessionStorage so 2 tabs act as 2 users)
-  // ------------------------------------------------------------------
   function getOrCreateUser() {
-    const key = 'relay_user_profile_v1';
-    try {
-      const saved = sessionStorage.getItem(key);
-      if (saved) return JSON.parse(saved);
-    } catch {}
-    const pick = Math.floor(Math.random() * DEFAULT_NAMES.length);
-    const user = {
-      id: 'usr_' + Math.random().toString(36).slice(2, 10),
-      name: DEFAULT_NAMES[pick],
-      role: 'Store Lead',
-      store: ['DTN', 'NOR', 'WST', 'EST', 'HTH', 'BAY'][pick],
-      color: AVATAR_COLORS[pick]
-    };
-    try {
-      sessionStorage.setItem(key, JSON.stringify(user));
-    } catch {}
-    return user;
-  }
-
-  function saveUserLocal(user) {
-    try {
-      sessionStorage.setItem('relay_user_profile_v1', JSON.stringify(user));
-    } catch {}
+    return { ...SHARED_USER };
   }
 
   // ------------------------------------------------------------------
@@ -371,7 +354,7 @@
       sel.value = state.stores.some((s) => s.id === prev) ? prev : 'all';
     });
 
-    const formIds = ['fOrigin', 'fCurrent', 'fTarget', 'pStore'];
+    const formIds = ['fOrigin', 'fCurrent', 'fTarget'];
     formIds.forEach((id) => {
       const sel = $(`#${id}`);
       if (!sel) return;
@@ -460,34 +443,24 @@
     const onlineList = $('#onlineUsersList');
     const badge = $('#onlineCountBadge');
 
-    const users = state.presence.length ? state.presence : [{
-      clientId: state.clientId,
-      ...state.user,
-      viewingProductId: state.selectedProductId
-    }];
+    const count = Math.max(1, state.presence.length);
+    const label = `${count} ${count === 1 ? 'device' : 'devices'}`;
 
-    const shown = users.slice(0, 4);
-    const extra = users.length - shown.length;
-    stack.innerHTML =
-      shown.map((u) => `<span class="avatar-dot" style="background:${esc(u.color)}" title="${esc(u.name)} (${esc(u.store)})">${esc(initials(u.name))}</span>`).join('') +
-      (extra > 0 ? `<span class="avatar-dot avatar-overflow">+${extra}</span>` : '');
-
-    badge.textContent = `${users.length} active`;
-    onlineList.innerHTML = users.map((u) => {
-      const isMe = u.clientId === state.clientId;
-      const viewing = u.viewingProductId
-        ? state.products.find((p) => p.id === u.viewingProductId)?.name
-        : null;
-      return `
+    if (stack) {
+      stack.innerHTML = `<span class="avatar-dot" style="margin-left:0;background:var(--accent);font-size:10.5px;" title="${label} online">${count}</span>`;
+    }
+    if (badge) badge.textContent = `${count} online`;
+    if (onlineList) {
+      onlineList.innerHTML = `
         <div class="online-row">
-          <span class="avatar-dot" style="margin-left:0;background:${esc(u.color)}">${esc(initials(u.name))}</span>
+          <span class="avatar-dot" style="margin-left:0;background:var(--accent)">MT</span>
           <div class="online-info">
-            <div class="online-name">${esc(u.name)} ${isMe ? '<span style="font-size:10px;color:var(--ink-faint);font-weight:500;">(you)</span>' : ''}</div>
-            <div class="online-meta">${esc(u.role)} · ${esc(getStore(u.store).shortName)}${viewing ? ` · Viewing ${esc(viewing)}` : ''}</div>
+            <div class="online-name">Mead's Team <span style="font-size:10px;color:var(--ink-faint);font-weight:500;">(shared account)</span></div>
+            <div class="online-meta">${label} currently open · Real-time sync active</div>
           </div>
           <span class="dot dot-delivered" title="Online"></span>
         </div>`;
-    }).join('');
+    }
   }
 
   function renderMetrics() {
@@ -612,7 +585,7 @@
               ${p.priority === 'urgent' ? '<span class="priority-pip priority-urgent">Urgent</span>' : ''}
               ${p.priority === 'high' ? '<span class="priority-pip priority-high">High</span>' : ''}
               ${p.priority === 'low' ? '<span class="priority-pip priority-low">Low</span>' : ''}
-              ${otherViewers.length ? `<span class="viewer-dot-inline">● ${esc(otherViewers[0].name.split(' ')[0])} viewing</span>` : ''}
+              ${otherViewers.length ? `<span class="viewer-dot-inline">● Open on ${otherViewers.length === 1 ? 'another device' : `${otherViewers.length} devices`}</span>` : ''}
             </div>
           </td>
           <td>${buildRouteVizHTML(p)}</td>
@@ -1250,7 +1223,7 @@
       return;
     }
     banner.classList.remove('hidden');
-    banner.innerHTML = `<span class="dot dot-transit"></span>${others.map((u) => esc(u.name)).join(', ')} ${others.length === 1 ? 'is' : 'are'} also viewing this transfer right now.`;
+    banner.innerHTML = `<span class="dot dot-transit"></span>Also open on ${others.length === 1 ? '1 other device' : `${others.length} other devices`} right now.`;
   }
 
   function renderDrawerContent(p, isRemoteUpdate = false) {
@@ -1930,25 +1903,6 @@
   }
 
   // ------------------------------------------------------------------
-  // Presence & Profile Popover
-  // ------------------------------------------------------------------
-  function initProfileForm() {
-    $('#pName').value = state.user.name;
-    $('#pRole').value = state.user.role;
-    $('#pStore').value = state.user.store;
-    const swatches = $('#profileColorSwatches');
-    swatches.innerHTML = AVATAR_COLORS.map((c) => `
-      <button type="button" class="swatch-btn ${c.toLowerCase() === state.user.color.toLowerCase() ? 'selected' : ''}"
-              data-swatch="${esc(c)}" style="background:${esc(c)}" aria-label="Color ${esc(c)}"></button>`).join('');
-    $$('[data-swatch]', swatches).forEach((btn) => {
-      btn.addEventListener('click', () => {
-        state.user.color = btn.dataset.swatch;
-        $$('[data-swatch]', swatches).forEach((b) => b.classList.toggle('selected', b === btn));
-      });
-    });
-  }
-
-  // ------------------------------------------------------------------
   // View Switching
   // ------------------------------------------------------------------
   function setView(viewName) {
@@ -2243,7 +2197,6 @@
       const willOpen = popover.classList.contains('hidden');
       popover.classList.toggle('hidden');
       if (willOpen) {
-        initProfileForm();
         renderPresence();
       }
     });
@@ -2251,18 +2204,6 @@
       if (!popover.classList.contains('hidden') && !popover.contains(e.target) && !$('#presenceTrigger').contains(e.target)) {
         popover.classList.add('hidden');
       }
-    });
-
-    $('#profileForm').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      state.user.name = $('#pName').value.trim() || 'Team Member';
-      state.user.role = $('#pRole').value.trim() || 'Store Lead';
-      state.user.store = $('#pStore').value || 'DTN';
-      saveUserLocal(state.user);
-      await pushPresence(state.selectedProductId);
-      renderPresence();
-      popover.classList.add('hidden');
-      showToast(`Signed in as ${state.user.name}`, state.user.color);
     });
 
     // Keyboard shortcuts
@@ -2310,23 +2251,27 @@
     const urlIn = document.getElementById('sbUrlInput');
     const clearBtn = document.getElementById('sbClearBtn');
     const resetBtn = document.getElementById('resetDemoBtn');
+    const detailsEl = document.getElementById('cloudManualDetails');
     if (!badge) return;
     if (st.mode === 'supabase') {
       badge.textContent = 'Supabase Live';
       badge.style.color = 'var(--emerald)';
       badge.style.background = 'var(--emerald-soft)';
-      if (hint) hint.textContent = 'Connected to Supabase Realtime Postgres across all devices.';
+      if (hint) hint.textContent = 'Connected and syncing live across all devices.';
       if (urlIn && st.url) urlIn.value = st.url;
       if (clearBtn) clearBtn.style.display = st.hasOverride ? 'inline-flex' : 'none';
       if (resetBtn) resetBtn.style.display = 'none';
+      if (detailsEl) detailsEl.open = false;
       const syncLbl = document.getElementById('syncLabel');
       if (syncLbl && state.connected) syncLbl.textContent = 'Live';
     } else {
       badge.textContent = 'Local Demo';
       badge.style.color = 'var(--amber)';
       badge.style.background = 'var(--amber-soft)';
+      if (hint) hint.textContent = 'Add your Supabase URL & anon key in docs/config.js or below.';
       if (resetBtn) resetBtn.style.display = 'inline-flex';
       if (clearBtn) clearBtn.style.display = 'none';
+      if (detailsEl) detailsEl.open = true;
       const syncLbl = document.getElementById('syncLabel');
       if (syncLbl && state.connected) syncLbl.textContent = 'Demo';
     }
