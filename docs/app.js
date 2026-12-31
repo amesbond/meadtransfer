@@ -1242,12 +1242,17 @@
 
     $('#drawerContent').innerHTML = `
       <div class="drawer-head">
-        <div style="min-width:0">
+        <div style="min-width:0;flex:1;">
           <div class="drawer-eyebrow">
             ${p.sku ? `<span class="sku-tag">${esc(p.sku)}</span>` : ''}
             ${statusPillHTML(p.status)}
           </div>
-          <h2 class="drawer-title" id="drawerTitle">${esc(p.name)}</h2>
+          <div class="drawer-title-row">
+            <input type="text" id="drawerNameInput" class="drawer-title-input" value="${esc(p.name)}" maxlength="140" aria-label="Product name" placeholder="Product name" />
+            <button type="button" class="store-inline-edit-btn drawer-title-edit-btn" id="focusDrawerNameBtn" title="Edit product name" aria-label="Edit product name">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+            </button>
+          </div>
           <div class="drawer-updated-line">
             <span>Updated ${esc(formatRelativeTime(p.updatedAt))} by <strong>${esc(p.updatedBy || 'Team')}</strong></span>
             ${isRemoteUpdate ? '<span style="color:var(--accent-text);font-weight:700;">● Synced live</span>' : ''}
@@ -1452,6 +1457,41 @@
 
     $('#dOrigin').addEventListener('change', (e) => patchField({ originalLocation: e.target.value }));
     $('#dCurrent').addEventListener('change', (e) => patchField({ currentLocation: e.target.value }));
+    const nameInput = $('#drawerNameInput');
+    $('#focusDrawerNameBtn')?.addEventListener('click', () => {
+      if (!nameInput) return;
+      nameInput.focus();
+      nameInput.select();
+    });
+    if (nameInput) {
+      let savingName = false;
+      const commitName = async () => {
+        if (savingName) return;
+        const nextName = nameInput.value.trim();
+        if (!nextName) {
+          nameInput.value = p.name;
+          showToast('Product name cannot be empty', 'var(--amber)');
+          return;
+        }
+        if (nextName === p.name) return;
+        savingName = true;
+        await patchField({ name: nextName });
+        showToast('Product name updated', 'var(--emerald)');
+        savingName = false;
+      };
+      nameInput.addEventListener('blur', commitName);
+      nameInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          nameInput.blur();
+        } else if (e.key === 'Escape') {
+          e.stopPropagation();
+          nameInput.value = p.name;
+          nameInput.blur();
+        }
+      });
+    }
+
     $('#dTarget').addEventListener('change', (e) => patchField({ targetLocation: e.target.value }));
     $('#dShipDate').addEventListener('change', (e) => patchField({ shipDate: e.target.value }));
     $('#dTargetDate').addEventListener('change', (e) => patchField({ targetDate: e.target.value }));

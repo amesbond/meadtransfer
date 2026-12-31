@@ -968,7 +968,13 @@
         let summary = `${actor.name} updated ${p.name}`;
         if (body.quantity !== undefined) p.quantity = Math.max(1, Math.round(Number(body.quantity) || 1));
         if (typeof body.sku === 'string') p.sku = body.sku.trim().toUpperCase().slice(0, 64);
-        if (typeof body.name === 'string' && body.name.trim()) p.name = body.name.trim().slice(0, 140);
+        if (typeof body.name === 'string' && body.name.trim()) {
+          const nextName = body.name.trim().slice(0, 140);
+          if (nextName !== p.name) {
+            logs.push({ text: `Product renamed: ${p.name} → ${nextName}.`, tag: 'Name' });
+            p.name = nextName;
+          }
+        }
         if (typeof body.unit === 'string') p.unit = body.unit.trim();
         if (body.priority) p.priority = body.priority;
         if (body.originalLocation && isValidStore(body.originalLocation) && body.originalLocation !== p.originalLocation) {

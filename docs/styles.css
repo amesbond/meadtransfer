@@ -1984,6 +1984,59 @@ button {
   line-height: 1.24;
 }
 
+.drawer-title-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: -8px;
+}
+
+.drawer-title-input {
+  flex: 1;
+  min-width: 0;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.24;
+  color: var(--ink);
+  background: transparent;
+  border: 1.5px solid transparent;
+  border-radius: 8px;
+  padding: 3px 8px;
+  transition: background var(--t-fast), border-color var(--t-fast), box-shadow var(--t-fast);
+}
+
+.drawer-title-input:hover {
+  background: var(--surface-muted);
+  border-color: var(--border);
+}
+
+.drawer-title-input:focus {
+  outline: none;
+  background: var(--surface);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.drawer-title-edit-btn {
+  opacity: 0.7;
+}
+
+.drawer-title-row:hover .drawer-title-edit-btn {
+  opacity: 1;
+  color: var(--accent-text);
+}
+
+.drawer-grid-2 > .field {
+  justify-content: flex-end;
+}
+
+.drawer-grid-2 > .field > label {
+  min-height: 22px;
+  display: flex;
+  align-items: center;
+}
+
 .drawer-updated-line {
   margin-top: 5px;
   font-size: 12px;
